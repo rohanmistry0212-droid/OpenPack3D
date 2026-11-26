@@ -24,11 +24,17 @@ function toGeometry(m: MeshData): THREE.BufferGeometry {
   return g;
 }
 
+/** Highest anisotropic filtering the GPU offers (set by the viewer once WebGL is up). */
+let maxAnisotropy = 8;
+export const setMaxAnisotropy = (n: number) => {
+  maxAnisotropy = Math.max(1, Math.min(16, n));
+};
+
 function canvasTexture(
   canvas: HTMLCanvasElement,
   color: boolean,
   channel = 0,
-  anisotropy = 8,
+  anisotropy = maxAnisotropy,
 ): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(canvas);
   t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -154,6 +160,12 @@ export function createPackageObject(build: StructureBuild, material: Material): 
     name: "board-edge",
     side: THREE.DoubleSide,
     roughness: 0.95,
+    // Where a cut edge butts against a neighbouring panel (wall tops under a lid, the glue seam)
+    // the raw edge and the printed face share a plane. Bias the edge back in depth so the print
+    // always wins that tie instead of the two flickering as the camera moves.
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 2,
   });
   const roleMats = new Map<string, THREE.Material>();
   const meshes = new Map<string, THREE.Mesh>();

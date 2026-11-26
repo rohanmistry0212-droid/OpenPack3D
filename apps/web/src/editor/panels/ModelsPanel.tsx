@@ -6,6 +6,7 @@ import {
 } from "@openpack3d/geometry";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
+import { StructurePreview } from "../../catalog/StructurePreview";
 import { Section, TextInput } from "../../components/ui";
 import { useEditor } from "../../lib/store";
 
@@ -63,23 +64,21 @@ export function ModelsPanel() {
       </Section>
       {groups.map(([cat, list]) => (
         <Section key={cat} title={CATEGORY_LABEL[cat]}>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2">
             {list.map((s) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => setStructure(s.id)}
                 className={clsx(
-                  "group flex flex-col overflow-hidden rounded-xl border text-left transition",
+                  "group flex flex-col overflow-hidden rounded-xl border text-left transition-[border-color,box-shadow,transform] duration-200 active:scale-[0.99]",
                   s.id === current
                     ? "border-brand-500 ring-2 ring-brand-100"
-                    : "border-slate-200 hover:border-slate-300",
+                    : "border-slate-200 hover:border-slate-300 hover:shadow-sm",
                 )}
                 title={s.description}
               >
-                <div className="aspect-[4/3] bg-slate-50 p-2">
-                  <StructureThumb id={s.id} />
-                </div>
+                <StructurePreview id={s.id} className="bg-[#f2f2f2] p-2" />
                 <div className="px-2 py-1.5">
                   <div className="truncate text-xs font-medium text-slate-800">{s.name}</div>
                   {s.reference && <div className="text-[10px] text-slate-400">{s.reference}</div>}

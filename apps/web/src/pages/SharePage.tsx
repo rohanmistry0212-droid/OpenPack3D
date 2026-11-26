@@ -1,8 +1,8 @@
 import { buildStructure } from "@openpack3d/geometry";
-import { Box, Download, Loader2, Lock, Smartphone } from "lucide-react";
+import { Box, Download, Lock, Smartphone } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
-import { Button, Modal, TextInput } from "../components/ui";
+import { Button, Loading, Modal, TextInput } from "../components/ui";
 import { Logo } from "../editor/EditorPage";
 import { api, ApiError, type ShareMeta } from "../lib/api";
 import { loadImage } from "../lib/files";
@@ -103,11 +103,7 @@ export function ShareViewer({ embed = false }: { embed?: boolean }) {
     );
   }
   if (!meta || !build || !maps) {
-    return (
-      <div className="flex h-full items-center justify-center text-slate-500">
-        <Loader2 className="mr-2 animate-spin" size={18} /> Loading 3D mockup…
-      </div>
-    );
+    return <Loading label="Loading 3D mockup…" />;
   }
   return (
     <div className="flex h-full flex-col">

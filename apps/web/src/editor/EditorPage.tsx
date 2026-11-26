@@ -18,10 +18,10 @@ import {
   SunMedium,
   Undo2,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { Button, IconButton, Segmented } from "../components/ui";
+import { Button, IconButton, Loading, Segmented } from "../components/ui";
 import { api } from "../lib/api";
 import { useSession } from "../lib/auth";
 import { loadLocal } from "../lib/localProjects";
@@ -158,6 +158,7 @@ export function EditorPage() {
   const session = useSession();
   const doc = useEditor((s) => s.doc);
   const build = useEditor((s) => s.build);
+  const insideBuild = useEditor((s) => s.insideBuild);
   const view = useEditor((s) => s.view);
   const setView = useEditor((s) => s.setView);
   const leftTab = useEditor((s) => s.leftTab);
@@ -178,12 +179,32 @@ export function EditorPage() {
   const issues = usePreflight();
   const problemCount = issues.filter((i) => i.severity !== "info").length;
 
-  const outsideMaps = useSurfaceMaps(doc.outside, build.artboard, doc.material, build.kind);
+  // Panel outlines for texture edge padding (the inside is authored mirrored).
+  const outsidePanels = useMemo(
+    () => (build.kind === "folding" ? build.panels.map((p) => p.polygon) : undefined),
+    [build],
+  );
+  const insidePanels = useMemo(
+    () => (insideBuild.kind === "folding" ? insideBuild.panels.map((p) => p.polygon) : undefined),
+    [insideBuild],
+  );
+  const outsideMaps = useSurfaceMaps(
+    doc.outside,
+    build.artboard,
+    doc.material,
+    build.kind,
+    4096,
+    120,
+    outsidePanels,
+  );
   const insideMaps = useSurfaceMaps(
     build.kind === "folding" ? doc.inside : null,
     build.artboard,
     doc.material,
     build.kind,
+    4096,
+    120,
+    insidePanels,
   );
 
   const save = async (target?: "local" | "cloud", copy = false) => {
@@ -218,11 +239,7 @@ export function EditorPage() {
   }, []);
 
   if (loading) {
-    return (
-      <div className="flex h-full items-center justify-center text-slate-500">
-        <Loader2 className="mr-2 animate-spin" size={18} /> Loading project…
-      </div>
-    );
+    return <Loading label="Loading project…" />;
   }
 
   const viewer = (
@@ -241,13 +258,23 @@ export function EditorPage() {
           <button
             key={v.id}
             type="button"
-            className="rounded-md px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-100"
-            onClick={() => viewerRef.current?.setView(v.az, v.polar)}
+            className="rounded-md px-2 py-1 text-[11px] text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200"
+            onClick={() => viewerRef.current?.flyTo(v.az, v.polar)}
           >
             {v.label}
           </button>
         ))}
       </div>
+      {!outsideMaps && (doc.outside.layers.length > 0 || doc.outside.background) && (
+        <div
+          className="pointer-events-none absolute top-3 left-1/2 flex -translate-x-1/2 animate-fade-in items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-3 py-1.5 text-xs text-slate-600 shadow-sm"
+          style={{ animationDelay: "250ms" }}
+          role="status"
+        >
+          <Loader2 size={12} className="animate-spin text-brand-600" />
+          Applying artwork…
+        </div>
+      )}
       {build.kind === "folding" && (
         <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-3 rounded-full border border-slate-200 bg-white/95 px-4 py-2 shadow-sm">
           <span className="text-xs text-slate-500">Open</span>
@@ -342,7 +369,7 @@ export function EditorPage() {
           </Button>
           {saveMenu && (
             <div
-              className="absolute top-10 right-0 z-30 w-56 rounded-xl border border-slate-200 bg-white p-1 text-sm shadow-lg"
+              className="absolute top-10 right-0 z-30 w-56 origin-top-right animate-pop-in rounded-xl border border-slate-200 bg-white p-1 text-sm shadow-lg"
               onMouseLeave={() => setSaveMenu(false)}
             >
               <MenuItem onClick={() => save("local")}>Save in this browser</MenuItem>
@@ -380,7 +407,7 @@ export function EditorPage() {
               type="button"
               onClick={() => setLeftTab(t.id)}
               className={clsx(
-                "relative flex w-14 flex-col items-center gap-0.5 rounded-lg py-2 text-[10px] font-medium",
+                "relative flex w-14 flex-col items-center gap-0.5 rounded-lg py-2 text-[10px] font-medium transition-[color,background-color,transform] active:scale-95",
                 leftTab === t.id
                   ? "bg-brand-50 text-brand-700"
                   : "text-slate-500 hover:bg-slate-50 hover:text-slate-800",
@@ -409,14 +436,16 @@ export function EditorPage() {
           className="w-80 shrink-0 overflow-y-auto border-r border-slate-200 bg-white"
           aria-label={`${leftTab} panel`}
         >
-          {leftTab === "models" && <ModelsPanel />}
-          {leftTab === "size" && <SizePanel />}
-          {leftTab === "design" && <DesignPanel />}
-          {leftTab === "layers" && <LayersPanel />}
-          {leftTab === "material" && <MaterialPanel />}
-          {leftTab === "scene" && <ScenePanel />}
-          {leftTab === "check" && <CheckPanel />}
-          {leftTab === "export" && <ExportPanel />}
+          <div key={leftTab} className="animate-panel-in">
+            {leftTab === "models" && <ModelsPanel />}
+            {leftTab === "size" && <SizePanel />}
+            {leftTab === "design" && <DesignPanel />}
+            {leftTab === "layers" && <LayersPanel />}
+            {leftTab === "material" && <MaterialPanel />}
+            {leftTab === "scene" && <ScenePanel />}
+            {leftTab === "check" && <CheckPanel />}
+            {leftTab === "export" && <ExportPanel />}
+          </div>
         </aside>
         <main className="relative flex min-w-0 flex-1 bg-slate-100">
           {view !== "2d" && (

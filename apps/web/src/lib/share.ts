@@ -18,7 +18,7 @@ export interface ShareOptions {
  * (so the viewer can fold/unfold the pack), a GLB for AR, and a poster image.
  */
 export async function createShare(opts: ShareOptions): Promise<{ slug: string; url: string }> {
-  const { doc, build, project } = useEditor.getState();
+  const { doc, build, insideBuild, project } = useEditor.getState();
   if (!viewerRef.current) throw new Error("Open the 3D view before sharing.");
   const base = printBase(doc.material, build.kind);
   const form = new FormData();
@@ -29,7 +29,12 @@ export async function createShare(opts: ShareOptions): Promise<{ slug: string; u
   for (const side of ["outside", "inside"] as const) {
     const surface = doc[side];
     if (!surface.layers.length && !surface.background) continue;
-    const maps = await renderSurfaceMaps(surface, build.artboard, { ...base, maxSize: 3072 });
+    const sheet = side === "inside" ? insideBuild : build;
+    const maps = await renderSurfaceMaps(surface, build.artboard, {
+      ...base,
+      maxSize: 3072,
+      panels: sheet.kind === "folding" ? sheet.panels.map((p) => p.polygon) : undefined,
+    });
     await add(`${side}.color`, maps.color);
     await add(`${side}.rm`, maps.rm);
     await add(`${side}.bump`, maps.bump);

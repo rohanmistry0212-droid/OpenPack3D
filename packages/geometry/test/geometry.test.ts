@@ -294,3 +294,67 @@ describe("snap-lock bottom box (industry layout, measured from a production diel
     expect(r.height).toBeCloseTo(227.7, 1);
   });
 });
+
+describe("reverse tuck end, left glue (printer layout)", () => {
+  it("uses the glue | back | left | front | right order with the top lid on the back", () => {
+    const b = buildStructure("reverse-tuck-end-left-glue", {
+      L: 105,
+      W: 81,
+      H: 105,
+    }) as FoldingBuild;
+    const x = (id: string) =>
+      Math.min(...b.panels.find((p) => p.id === id)!.polygon.map((q) => q.x));
+    expect(x("glue")).toBeLessThan(x("back"));
+    expect(x("back")).toBeLessThan(x("left"));
+    expect(x("left")).toBeLessThan(x("front"));
+    expect(x("front")).toBeLessThan(x("right"));
+    expect(x("top_lid")).toBeCloseTo(x("back"), 6);
+    expect(x("bottom_lid")).toBeCloseTo(x("front"), 6);
+    const s = foldState(b, 1);
+    const at = (id: string) =>
+      b.panels
+        .find((p) => p.id === id)!
+        .polygon.map((q) => transformPoint(s.matrices.get(id)!, toFlat(q)));
+    for (const q of at("front")) expect(q[2]).toBeCloseTo(s.max[2], 3);
+    for (const q of at("back")) expect(q[2]).toBeCloseTo(s.min[2], 3);
+    for (const q of at("top_lid")) expect(q[1]).toBeCloseTo(s.max[1], 3);
+    for (const q of at("bottom_lid")) expect(q[1]).toBeCloseTo(s.min[1], 3);
+  });
+});
+
+describe("roll end mailer (FEFCO 0427)", () => {
+  it("rolls each side wall over a rim and back down inside", () => {
+    const b = buildStructure("roll-end-mailer", { L: 220, W: 200, H: 40 }) as FoldingBuild;
+    const s = foldState(b, 1);
+    const at = (id: string) =>
+      b.panels
+        .find((p) => p.id === id)!
+        .polygon.map((q) => transformPoint(s.matrices.get(id)!, toFlat(q)));
+    for (const q of at("wall_left")) expect(q[0]).toBeCloseTo(s.min[0], 3);
+    for (const q of at("rim_left")) expect(q[1]).toBeCloseTo(s.max[1], 3);
+    for (const q of at("inner_left")) expect(q[0]).toBeGreaterThan(s.min[0] + 1);
+    for (const q of at("lid")) expect(q[1]).toBeCloseTo(s.max[1], 3);
+    // Lid side flaps drop inside the inner walls.
+    const innerX = Math.max(...at("inner_left").map((q) => q[0]));
+    for (const q of at("lid_flap_left")) expect(q[0]).toBeGreaterThan(innerX);
+  });
+});
+
+describe("tray lid", () => {
+  it("has the tray's net but closes with the printed base on top", () => {
+    const lid = buildStructure("tray-lid", { L: 150, W: 280, H: 50 }) as FoldingBuild;
+    const tray = buildStructure("tray", { L: 150, W: 280, H: 50 }) as FoldingBuild;
+    expect(lid.dieline).toEqual(tray.dieline);
+    const baseY = (b: FoldingBuild) => {
+      const s = foldState(b, 1);
+      const ys = b.panels
+        .find((p) => p.id === "base")!
+        .polygon.map((q) => transformPoint(s.matrices.get("base")!, toFlat(q))[1]);
+      return { y: ys[0]!, s };
+    };
+    const l = baseY(lid);
+    expect(l.y).toBeCloseTo(l.s.max[1], 3);
+    const t = baseY(tray);
+    expect(t.y).toBeCloseTo(t.s.min[1], 3);
+  });
+});

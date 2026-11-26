@@ -1,6 +1,7 @@
 import { structures } from "@openpack3d/geometry";
 import { Cloud, FolderOpen, HardDrive, LogIn, LogOut, Plus, Trash2, Wand2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { StructurePreview } from "../catalog/StructurePreview";
 import { setPendingArtwork } from "../detect/flow";
 import { ACCEPT_ATTR } from "../import/importFile";
 import { Link, useNavigate } from "react-router";
@@ -156,7 +157,7 @@ export function HomePage() {
               {projects.map((p) => (
                 <div
                   key={`${p.source}:${p.id}`}
-                  className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                  className="group relative animate-rise-in overflow-hidden rounded-2xl border border-slate-200 bg-white transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-md"
                 >
                   <Link to={`/editor/${p.source}/${p.id}`} className="block">
                     <div className="aspect-square bg-slate-100">
@@ -180,7 +181,7 @@ export function HomePage() {
                     type="button"
                     aria-label={`Delete ${p.name}`}
                     onClick={() => remove(p)}
-                    className="absolute top-2 right-2 rounded-lg bg-white/90 p-1.5 text-slate-500 opacity-0 shadow group-hover:opacity-100 hover:text-red-600"
+                    className="absolute top-2 right-2 rounded-lg bg-white/90 p-1.5 text-slate-500 opacity-0 shadow transition-opacity group-hover:opacity-100 hover:text-red-600 focus-visible:opacity-100"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -254,19 +255,28 @@ export function HomePage() {
 
         <section id="catalog">
           <h2 className="mb-4 text-lg font-semibold">Start from a model</h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {structures.map((s) => (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {structures.map((s, i) => (
               <Link
                 key={s.id}
                 to={`/editor/new/${s.id}`}
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-brand-400 hover:shadow-md"
+                style={{ animationDelay: `${Math.min(i, 10) * 45}ms` }}
+                className="flex animate-rise-in flex-col rounded-3xl border border-slate-200 bg-[#f2f2f2] p-4 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-lg active:translate-y-0"
               >
-                <div className="aspect-[4/3] bg-slate-50 p-4">
-                  <StructureThumb id={s.id} />
+                <div className="flex justify-end gap-2" aria-hidden="true">
+                  {["Printable", "Downloadable"].map((label) => (
+                    <span
+                      key={label}
+                      className="rounded-lg bg-white px-2.5 py-1 text-xs text-slate-500"
+                    >
+                      {label}
+                    </span>
+                  ))}
                 </div>
-                <div className="px-3 py-2">
+                <StructurePreview id={s.id} className="my-3" />
+                <div className="mt-auto px-1">
                   <div className="text-sm font-medium">{s.name}</div>
-                  <div className="line-clamp-2 text-[11px] text-slate-500">{s.description}</div>
+                  <div className="line-clamp-2 text-xs text-slate-500">{s.description}</div>
                 </div>
               </Link>
             ))}

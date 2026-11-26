@@ -235,16 +235,26 @@ export const snapLockBottom: StructureDef = {
     L: { label: "Length", min: 30, max: 400, default: 105, step: 0.5, unit: "mm", group: "size" },
     W: { label: "Width", min: 20, max: 300, default: 60, step: 0.5, unit: "mm", group: "size" },
     H: { label: "Height", min: 30, max: 600, default: 105, step: 0.5, unit: "mm", group: "size" },
+    // Printers vary the top tuck a lot (13–25 mm on similar cartons), so it is its own setting.
+    T: {
+      label: "Top tuck depth",
+      min: 6,
+      max: 60,
+      default: 17.4,
+      step: 0.1,
+      unit: "mm",
+      group: "advanced",
+    },
     t: thickness(0.45),
   },
   build(p) {
-    const { L, W, H } = p as { L: number; W: number; H: number };
+    const { L, W, H, T } = p as { L: number; W: number; H: number; T: number };
     // Panel x positions: back | left | front | right (glue flap on the back's free edge).
     const xBack = 0;
     const xLeft = L;
     const xFront = L + W;
     const xRight = 2 * L + W;
-    const tuck = Math.min(Math.max(W * 0.29, 8), 25, H * 0.4);
+    const tuck = Math.min(T, H * 0.4, W * 0.9);
     const dust = Math.min(W * 0.52, L * 0.45);
     const glue = Math.min(15, Math.max(8, W * 0.25), L * 0.4);
     const sideHook = Math.min(W * 0.66, L * 0.48);
@@ -585,6 +595,220 @@ export const displayBox: StructureDef = {
       kind: "folding",
       rootId: "base",
       thickness: p.t!,
+      insidePrint: true,
+      closedRotation: { axis: [1, 0, 0], angle: 90 },
+      panels,
+    };
+  },
+};
+
+/**
+ * Roll-end tuck-front mailer (full FEFCO 0427): like `mailerBox`, but the side walls are double.
+ * Each side wall rolls over a narrow rim and comes back down inside, trapping the front/back
+ * wall ears between the two layers; small tabs at the foot of the inner wall rest on the base.
+ * The lid is inset by the rim on both sides so its side flaps drop inside the inner walls.
+ * Layout and proportions follow a production LED panel-light carton (base 220 × 200, walls 40).
+ */
+export const rollEndMailer: StructureDef = {
+  id: "roll-end-mailer",
+  name: "Roll End Mailer (double walls)",
+  category: "box",
+  reference: "FEFCO 0427",
+  description:
+    "Mailer with rolled double side walls: the walls fold over a rim and lock inside, the lid's front tuck and side flaps close inside.",
+  params: {
+    L: mm("Length", 60, 600, 220),
+    W: mm("Width", 50, 500, 200),
+    H: mm("Height", 15, 300, 40),
+    t: thickness(0.5, 3),
+  },
+  build(p) {
+    const { L, W, H, t } = p as { L: number; W: number; H: number; t: number };
+    // Rim between the two wall layers, and the foot tabs that sit inside it.
+    const r = Math.min(Math.max(H * 0.125, 3 * t, 3), 12, L * 0.05);
+    const inner = H - t;
+    const tab = r * 0.75;
+    // Front and back ears meet in the middle of a shallow box at most.
+    const ear = Math.min(H - 2 * t, W / 2 - t);
+    const flap = Math.min(H * 0.92, W * 0.45);
+    const tuck = Math.min(H - t, 45);
+    const lidY = W + H;
+    const lidX0 = r;
+    const lidW = L - 2 * r;
+    // Centre lock tab on the tuck: it slots in at the foot of the front wall and lies on the base.
+    const lockW = lidW * 0.27;
+    const lockD = Math.min(H * 0.4, W * 0.25);
+    const lockTaper = Math.min(lockD, lockW) * 0.2;
+
+    /** Near-rectangular vertical flap (2 mm lead-in chamfers), as on the production carton. */
+    const squareFlapV = (x: number, y0: number, h: number, w: number, dir: 1 | -1): Vec2[] => {
+      const c = Math.min(2, h * 0.1, w * 0.5);
+      return [v2(x, y0), v2(x + dir * w, y0 + c), v2(x + dir * w, y0 + h - c), v2(x, y0 + h)];
+    };
+    const earFlap = (wall: "wall_front" | "wall_back", s: "left" | "right"): PanelDef => {
+      const y0 = wall === "wall_front" ? -H : W;
+      const x = s === "left" ? 0 : L;
+      return {
+        id: `${wall}_ear_${s}`,
+        name: `Ear (${wall.replace("wall_", "")} ${s})`,
+        role: "flap",
+        polygon: squareFlapV(x, y0, H, ear, s === "left" ? -1 : 1),
+        parent: wall,
+        hinge: { a: v2(x, y0), b: v2(x, y0 + H), angle: 90, order: 1 },
+        layer: 1,
+        printable: false,
+      };
+    };
+    /** Outer wall → rim → inner wall → foot tab, rolling away from the base on one side. */
+    const sideWall = (s: "left" | "right"): PanelDef[] => {
+      const d = s === "left" ? -1 : 1;
+      const x0 = s === "left" ? 0 : L;
+      const xs = [x0, x0 + d * H, x0 + d * (H + r), x0 + d * (H + r + inner)];
+      const strip = (a: number, b: number) => rect(Math.min(a, b), 0, Math.abs(b - a), W);
+      const name = s === "left" ? "Left" : "Right";
+      const hinge = (x: number, order: number) => ({
+        a: v2(x, 0),
+        b: v2(x, W),
+        angle: 90,
+        order,
+      });
+      return [
+        {
+          id: `wall_${s}`,
+          name: `${name} wall`,
+          role: "wall",
+          polygon: strip(xs[0]!, xs[1]!),
+          parent: "base",
+          hinge: hinge(xs[0]!, 2),
+          printable: true,
+        },
+        {
+          id: `rim_${s}`,
+          name: `${name} wall rim`,
+          role: "wall",
+          polygon: strip(xs[1]!, xs[2]!),
+          parent: `wall_${s}`,
+          hinge: hinge(xs[1]!, 3),
+          printable: true,
+        },
+        {
+          id: `inner_${s}`,
+          name: `${name} inner wall`,
+          role: "wall",
+          polygon: strip(xs[2]!, xs[3]!),
+          parent: `rim_${s}`,
+          hinge: hinge(xs[2]!, 3),
+          printable: true,
+        },
+        {
+          id: `foot_${s}`,
+          name: `${name} wall foot tab`,
+          role: "flap",
+          polygon: glueFlap(xs[3]!, 0, W, tab, d as 1 | -1),
+          parent: `inner_${s}`,
+          hinge: hinge(xs[3]!, 3),
+          // Rests on the base: one layer up so it does not share the base's inside surface.
+          layer: 1,
+          printable: false,
+        },
+      ];
+    };
+    const lidSide = (s: "left" | "right"): PanelDef => {
+      const x = s === "left" ? lidX0 : lidX0 + lidW;
+      return {
+        id: `lid_flap_${s}`,
+        name: `Lid side flap (${s})`,
+        role: "dust",
+        polygon: squareFlapV(x, lidY, W, flap, s === "left" ? -1 : 1),
+        parent: "lid",
+        hinge: { a: v2(x, lidY), b: v2(x, lidY + W), angle: 90, order: 5 },
+        layer: 1,
+        printable: true,
+      };
+    };
+    const panels: PanelDef[] = [
+      { id: "base", name: "Base", role: "base", polygon: rect(0, 0, L, W), printable: true },
+      {
+        id: "wall_front",
+        name: "Front wall",
+        role: "wall",
+        polygon: rect(0, -H, L, H),
+        parent: "base",
+        hinge: { a: v2(0, 0), b: v2(L, 0), angle: 90, order: 0 },
+        printable: true,
+      },
+      {
+        id: "wall_back",
+        name: "Back wall",
+        role: "wall",
+        polygon: rect(0, W, L, H),
+        parent: "base",
+        hinge: { a: v2(0, W), b: v2(L, W), angle: 90, order: 0 },
+        printable: true,
+      },
+      earFlap("wall_front", "left"),
+      earFlap("wall_front", "right"),
+      earFlap("wall_back", "left"),
+      earFlap("wall_back", "right"),
+      ...sideWall("left"),
+      ...sideWall("right"),
+      {
+        id: "lid",
+        name: "Lid",
+        role: "lid",
+        polygon: rect(lidX0, lidY, lidW, W),
+        parent: "wall_back",
+        hinge: { a: v2(lidX0, lidY), b: v2(lidX0 + lidW, lidY), angle: 90, order: 4 },
+        printable: true,
+      },
+      {
+        id: "lid_tuck",
+        name: "Lid front tuck",
+        role: "tuck",
+        polygon: (() => {
+          const c = Math.min(2, tuck * 0.1);
+          const y = lidY + W;
+          return [
+            v2(lidX0, y),
+            v2(lidX0 + lidW, y),
+            v2(lidX0 + lidW - c, y + tuck),
+            v2(lidX0 + c, y + tuck),
+          ];
+        })(),
+        parent: "lid",
+        hinge: { a: v2(lidX0, lidY + W), b: v2(lidX0 + lidW, lidY + W), angle: 90, order: 5 },
+        layer: 1,
+        printable: true,
+      },
+      lidSide("left"),
+      lidSide("right"),
+    ];
+    // Only when the tuck reaches the base: the tab then turns back and lies on it.
+    if (tuck >= H - t - 1e-9)
+      panels.push({
+        id: "lid_lock",
+        name: "Tuck lock tab",
+        role: "flap",
+        polygon: [
+          v2(lidX0 + (lidW - lockW) / 2, lidY + W + tuck),
+          v2(lidX0 + (lidW + lockW) / 2, lidY + W + tuck),
+          v2(lidX0 + (lidW + lockW) / 2 - lockTaper, lidY + W + tuck + lockD),
+          v2(lidX0 + (lidW - lockW) / 2 + lockTaper, lidY + W + tuck + lockD),
+        ],
+        parent: "lid_tuck",
+        hinge: {
+          a: v2(lidX0 + (lidW - lockW) / 2, lidY + W + tuck),
+          b: v2(lidX0 + (lidW + lockW) / 2, lidY + W + tuck),
+          angle: 90,
+          order: 6,
+        },
+        layer: 1,
+        printable: true,
+      });
+    return {
+      kind: "folding",
+      rootId: "base",
+      thickness: t,
       insidePrint: true,
       closedRotation: { axis: [1, 0, 0], angle: 90 },
       panels,

@@ -291,7 +291,7 @@ function AddTile({
     <button
       type="button"
       onClick={onClick}
-      className="flex flex-col items-center gap-1 rounded-lg border border-slate-200 bg-white py-2.5 text-slate-700 transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700"
+      className="flex flex-col items-center gap-1 rounded-lg border border-slate-200 bg-white py-2.5 text-slate-700 transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700 active:scale-95"
     >
       {icon}
       <span className="text-[10px] font-medium">{label}</span>

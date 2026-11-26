@@ -27,6 +27,12 @@ export interface RenderOptions {
   baseColor: string;
   roughness: number;
   metalness: number;
+  /**
+   * Panel outlines (artboard mm) of the sheet this surface wraps. When given, each panel's
+   * colours are extended a little past its cut line in the texture ("edge padding"), so texture
+   * filtering never pulls unprinted board into the panel edges (light seams on the 3D model).
+   */
+  panels?: { x: number; y: number }[][];
 }
 
 const coatingRoughness = { matte: 0.15, satin: 0, gloss: -0.35 } as const;
@@ -98,6 +104,70 @@ async function renderPass(
 
 const isFoil = (f: string) => f.startsWith("foil-");
 
+/**
+ * Edge padding: repeats each panel's border pixels outwards (up to ~32 px) into the unprinted
+ * area around it. Mipmapped, filtered sampling then only ever blends a panel's own colours at its
+ * edges, instead of the board colour between panels, which shows as flickering light seams along
+ * every edge and corner while the model moves.
+ */
+export function padEdges(
+  canvas: HTMLCanvasElement,
+  panels: { x: number; y: number }[][],
+  ppmm: number,
+  baseColor: string,
+  reach = 32,
+) {
+  const { width: w, height: h } = canvas;
+  const make = () => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c;
+  };
+  // Only the panels' own pixels.
+  const inner = make();
+  const ictx = inner.getContext("2d")!;
+  ictx.beginPath();
+  for (const poly of panels) {
+    poly.forEach((p, i) =>
+      i === 0 ? ictx.moveTo(p.x * ppmm, p.y * ppmm) : ictx.lineTo(p.x * ppmm, p.y * ppmm),
+    );
+    ictx.closePath();
+  }
+  ictx.save();
+  ictx.clip("nonzero");
+  ictx.drawImage(canvas, 0, 0);
+  ictx.restore();
+  // Dilate by doubling steps: each pass fills transparent pixels from 8 shifted copies.
+  const pad = make();
+  const pctx = pad.getContext("2d")!;
+  pctx.drawImage(inner, 0, 0);
+  const snap = make();
+  const sctx = snap.getContext("2d")!;
+  pctx.globalCompositeOperation = "destination-over";
+  for (let r = 1; r < reach; r *= 2) {
+    sctx.clearRect(0, 0, w, h);
+    sctx.drawImage(pad, 0, 0);
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1],
+    ] as const)
+      pctx.drawImage(snap, dx * r, dy * r);
+  }
+  // Anything still empty (far from every panel) is plain board.
+  pctx.fillStyle = baseColor;
+  pctx.fillRect(0, 0, w, h);
+  const ctx = canvas.getContext("2d")!;
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(pad, 0, 0);
+}
+
 export function chooseTextureScale(artboard: Artboard, maxSize: number): number {
   return Math.min(16, maxSize / Math.max(artboard.width, artboard.height));
 }
@@ -111,6 +181,7 @@ export async function renderSurfaceMaps(
   if (typeof document !== "undefined" && document.fonts) await document.fonts.ready;
   const ppmm = opts.ppmm ?? chooseTextureScale(artboard, opts.maxSize ?? 4096);
   const color = await renderPass(surface, artboard, ppmm, opts.baseColor, () => true, "color");
+  if (opts.panels?.length) padEdges(color, opts.panels, ppmm, opts.baseColor);
   const finishes = new Set(
     surface.layers.filter((l) => l.visible && l.finish !== "none").map((l) => l.finish),
   );

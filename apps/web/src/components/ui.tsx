@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { X } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import {
   forwardRef,
   useEffect,
@@ -26,9 +26,10 @@ export const Button = forwardRef<
       ref={ref}
       type="button"
       className={clsx(
-        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-[color,background-color,border-color,box-shadow,transform] enabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50",
         size === "sm" ? "h-8 px-2.5 text-xs" : "h-9 px-3.5 text-sm",
-        variant === "primary" && "bg-brand-600 text-white hover:bg-brand-700",
+        variant === "primary" &&
+          "bg-brand-600 text-white shadow-sm hover:bg-brand-700 hover:shadow",
         variant === "secondary" &&
           "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50",
         variant === "ghost" && "text-slate-700 hover:bg-slate-100",
@@ -56,7 +57,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={clsx(
-        "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40",
+        "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-[color,background-color,transform] hover:bg-slate-100 hover:text-slate-900 enabled:active:scale-90 disabled:opacity-40",
         active && "bg-brand-50 text-brand-700",
         className,
       )}
@@ -331,6 +332,20 @@ export function ColorInput({
   );
 }
 
+/** Keeps content mounted for its exit animation after `open` turns false. */
+function usePresence(open: boolean, exitMs = 150) {
+  const [mounted, setMounted] = useState(open);
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      return;
+    }
+    const t = setTimeout(() => setMounted(false), exitMs);
+    return () => clearTimeout(t);
+  }, [open, exitMs]);
+  return { mounted: open || mounted, closing: !open && mounted };
+}
+
 export function Modal({
   open,
   onClose,
@@ -345,6 +360,7 @@ export function Modal({
   width?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { mounted, closing } = usePresence(open);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -352,10 +368,13 @@ export function Modal({
     ref.current?.focus();
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
-  if (!open) return null;
+  if (!mounted) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      className={clsx(
+        "fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]",
+        closing ? "pointer-events-none animate-fade-out" : "animate-fade-in",
+      )}
       onMouseDown={onClose}
     >
       <div
@@ -366,6 +385,7 @@ export function Modal({
         aria-label={title}
         className={clsx(
           "max-h-[90vh] w-full overflow-auto rounded-2xl bg-white shadow-2xl outline-none",
+          closing ? "animate-dialog-out" : "animate-dialog-in",
           width,
         )}
         onMouseDown={(e) => e.stopPropagation()}
@@ -386,7 +406,7 @@ export function Progress({ value }: { value: number }) {
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
       <div
-        className="h-full bg-brand-600 transition-[width]"
+        className="h-full bg-brand-600 transition-[width] duration-300"
         style={{ width: `${Math.round(value * 100)}%` }}
       />
     </div>
@@ -407,6 +427,21 @@ export function Empty({
       {icon}
       <p className="text-sm font-medium text-slate-700">{title}</p>
       {children && <div className="text-xs">{children}</div>}
+    </div>
+  );
+}
+
+/** Shown only if loading takes a moment, so fast navigations never flash a spinner. */
+export function Loading({ label = "Loading…", delay = 250 }: { label?: string; delay?: number }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setShow(true), delay);
+    return () => clearTimeout(t);
+  }, [delay]);
+  if (!show) return <div className="h-full" />;
+  return (
+    <div className="flex h-full animate-fade-in items-center justify-center text-slate-500">
+      <Loader2 className="mr-2 animate-spin" size={18} /> {label}
     </div>
   );
 }

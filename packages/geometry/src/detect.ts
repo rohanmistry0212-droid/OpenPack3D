@@ -8,7 +8,8 @@
  * outside the browser.
  */
 import { buildStructure, printableBounds, structures } from "./index";
-import type { Params, Rect, StructureBuild, StructureDef, Vec2 } from "./types";
+import { polygonBounds } from "./math";
+import type { PanelDef, Params, Rect, StructureBuild, StructureDef, Vec2 } from "./types";
 
 /** Binary image: 1 = artwork, 0 = empty. Row-major. Should be cropped tight to the content. */
 export interface Mask {
@@ -17,7 +18,25 @@ export interface Mask {
   data: Uint8Array;
 }
 
-export type DetectionVariant = "printable" | "full";
+/**
+ * Which panels the artwork is expected to cover:
+ * - "full": every panel, glue flap included.
+ * - "printable": everything visible on the finished pack (glue flap left out).
+ * - "faces": only the outer faces and lids. Many printers' files leave out the tuck and dust
+ *   flaps as well, since nothing on them is seen once the box is closed.
+ * - "blocks": every panel (glue flap included), each filled out to its bounding rectangle. Artwork that only
+ *   paints background colour over the flap areas (no cut shapes) looks like this.
+ */
+export type DetectionVariant = "printable" | "full" | "faces" | "blocks";
+
+const FACE_ROLES = new Set(["face", "lid", "base", "wall", "label"]);
+
+/** Whether a panel is part of the silhouette for a detection variant. */
+export function inVariant(p: PanelDef, variant: DetectionVariant): boolean {
+  if (variant === "full" || variant === "blocks") return true;
+  if (p.printable === false) return false;
+  return variant !== "faces" || FACE_ROLES.has(p.role);
+}
 
 export interface DetectionResult {
   structureId: string;
@@ -104,6 +123,38 @@ export function resampleMask(m: Mask, width: number): Mask {
   return { width, height, data };
 }
 
+/**
+ * Rotates a mask by quarter turns clockwise (1 = 90° CW, 2 = 180°, 3 = 90° CCW). Used to find
+ * dielines laid out sideways on the sheet (the tube running down the page instead of across).
+ */
+export function rotateMask(m: Mask, turns: number): Mask {
+  const t = ((turns % 4) + 4) % 4;
+  if (t === 0) return m;
+  const odd = t % 2 === 1;
+  const width = odd ? m.height : m.width;
+  const height = odd ? m.width : m.height;
+  const data = new Uint8Array(width * height);
+  for (let y = 0; y < m.height; y++) {
+    for (let x = 0; x < m.width; x++) {
+      const v = m.data[y * m.width + x]!;
+      if (!v) continue;
+      let nx: number, ny: number;
+      if (t === 1) {
+        nx = m.height - 1 - y;
+        ny = x;
+      } else if (t === 2) {
+        nx = m.width - 1 - x;
+        ny = m.height - 1 - y;
+      } else {
+        nx = y;
+        ny = m.width - 1 - x;
+      }
+      data[ny * width + nx] = 1;
+    }
+  }
+  return { width, height, data };
+}
+
 /** Fraction of the bounding box covered by the mask (1 = a plain rectangle). */
 export function rectangularity(m: Mask): number {
   let n = 0;
@@ -112,7 +163,23 @@ export function rectangularity(m: Mask): number {
 }
 
 export function variantBounds(build: StructureBuild, variant: DetectionVariant): Rect {
-  return variant === "printable" ? printableBounds(build) : build.dieline.bounds;
+  if (variant === "printable") return printableBounds(build);
+  if (variant === "full" || variant === "blocks") return build.dieline.bounds;
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  for (const p of build.panels) {
+    if (!inVariant(p, variant)) continue;
+    const b = polygonBounds(p.polygon);
+    x0 = Math.min(x0, b.x);
+    y0 = Math.min(y0, b.y);
+    x1 = Math.max(x1, b.x + b.width);
+    y1 = Math.max(y1, b.y + b.height);
+  }
+  return Number.isFinite(x0)
+    ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
+    : printableBounds(build);
 }
 
 /** Rasterises a structure's silhouette into a mask the size of `like`, scaled uniformly by width. */
@@ -126,8 +193,17 @@ export function structureMask(
   const height = Math.max(1, Math.round(r.height * s));
   const mask: Mask = { width: like.width, height, data: new Uint8Array(like.width * height) };
   const polys = build.panels
-    .filter((p) => variant === "full" || p.printable !== false)
-    .map((p) => p.polygon);
+    .filter((p) => inVariant(p, variant))
+    .map((p) => {
+      if (variant !== "blocks") return p.polygon;
+      const q = polygonBounds(p.polygon);
+      return [
+        { x: q.x, y: q.y },
+        { x: q.x + q.width, y: q.y },
+        { x: q.x + q.width, y: q.y + q.height },
+        { x: q.x, y: q.y + q.height },
+      ];
+    });
   fillPolygons(mask, polys, s, -r.x * s, -r.y * s);
   return mask;
 }
@@ -242,7 +318,13 @@ export function detectStructure(artMask: Mask, opts: DetectOptions = {}): Detect
   for (const def of structures) {
     if (opts.only && !opts.only.includes(def.id)) continue;
     if (def.detectable === false || buildStructure(def.id).kind !== "folding") continue;
-    for (const variant of ["printable", "full"] as DetectionVariant[]) {
+    const b0 = buildStructure(def.id);
+    // "faces" only differs from "printable" when the structure has visible non-face flaps.
+    const hasFlaps = b0.panels.some((p) => p.printable !== false && !FACE_ROLES.has(p.role));
+    const variants: DetectionVariant[] = hasFlaps
+      ? ["printable", "full", "faces", "blocks"]
+      : ["printable", "full"];
+    for (const variant of variants) {
       const scored = seeds(def)
         .map((p) => ({ p, s: score(def, p, variant, coarse) }))
         .sort((a, b) => b.s - a.s)
@@ -260,11 +342,14 @@ export function detectStructure(artMask: Mask, opts: DetectOptions = {}): Detect
       }
     }
   }
+  // "blocks" ignores the real flap shapes, so it only wins when it is clearly the better match.
+  const handicap = (v: DetectionVariant) => (v === "blocks" ? 0.01 : 0);
   // Best variant per structure.
   const byId = new Map<string, DetectionResult>();
   for (const r of coarseResults) {
     const prev = byId.get(r.structureId);
-    if (!prev || r.score > prev.score) byId.set(r.structureId, r);
+    if (!prev || r.score - handicap(r.variant) > prev.score - handicap(prev.variant))
+      byId.set(r.structureId, r);
   }
   const ranked = rank([...byId.values()]);
   // Phase 2: polish the two leading candidates at full resolution for precise proportions.
@@ -275,8 +360,8 @@ export function detectStructure(artMask: Mask, opts: DetectOptions = {}): Detect
     let bestMid = -1;
     for (const cand of coarseResults.filter((c) => c.structureId === lead.structureId)) {
       const p = refine(def, cand.params, cand.variant, mid, 1.004);
-      if (p.score > bestMid) {
-        bestMid = p.score;
+      if (p.score - handicap(cand.variant) > bestMid) {
+        bestMid = p.score - handicap(cand.variant);
         best = { ...cand, params: p.params };
       }
     }

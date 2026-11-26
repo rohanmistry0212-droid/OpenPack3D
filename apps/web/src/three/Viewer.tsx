@@ -2,12 +2,12 @@ import type { Material, Scene } from "@openpack3d/document";
 import type { StructureBuild } from "@openpack3d/geometry";
 import { ContactShadows, Html, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { formatLength, type Units } from "../lib/units";
 import type { SurfaceMaps } from "../render/surfaceMaps";
-import { createPackageObject, type PackageObject } from "./packageObject";
+import { createPackageObject, setMaxAnisotropy, type PackageObject } from "./packageObject";
 
 /** Minimal surface of drei/three-stdlib OrbitControls that we use. */
 export interface OrbitControlsImpl {
@@ -22,8 +22,10 @@ export interface ViewerHandle {
   camera: THREE.PerspectiveCamera;
   controls: OrbitControlsImpl | null;
   pkg: PackageObject;
-  /** Moves the camera to spherical angles (radians) around the pack. */
+  /** Moves the camera to spherical angles (radians) around the pack, immediately. */
   setView(azimuth: number, polar: number, distance?: number): void;
+  /** Same as `setView`, but glides there (used by the view buttons). */
+  flyTo(azimuth: number, polar: number, distance?: number): void;
   /** Disables damping/animation so exports render deterministic frames. */
   setFoldImmediate(t: number): void;
   fit(): { target: THREE.Vector3; distance: number };
@@ -162,10 +164,40 @@ function PackageView({
     ctrl.update();
   };
 
-  useFrame(() => {
+  /** Camera flight in progress (spherical coordinates around a target). */
+  const flight = useRef<{
+    from: { az: number; polar: number; r: number; t: THREE.Vector3 };
+    to: { az: number; polar: number; r: number; t: THREE.Vector3 };
+    start: number;
+    duration: number;
+  } | null>(null);
+
+  useFrame((_, rawDt) => {
+    // Demand rendering can report a long gap after idling; never jump because of it.
+    const dt = Math.min(rawDt, 1 / 30);
+    const f = flight.current;
+    if (f) {
+      const p = Math.min(1, (performance.now() - f.start) / f.duration);
+      const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      const lerp = (a: number, b: number) => a + (b - a) * e;
+      const t = f.from.t.clone().lerp(f.to.t, e);
+      const r = lerp(f.from.r, f.to.r);
+      cam.position
+        .setFromSphericalCoords(r, lerp(f.from.polar, f.to.polar), lerp(f.from.az, f.to.az))
+        .add(t);
+      cam.near = r / 100;
+      cam.far = r * 100;
+      cam.updateProjectionMatrix();
+      controls.current?.target.copy(t);
+      controls.current?.update();
+      cam.lookAt(t);
+      if (p >= 1) flight.current = null;
+      invalidate();
+    }
     const d = target.current - fold.current;
     if (Math.abs(d) > 0.0005) {
-      fold.current += d * 0.25;
+      // Exponential ease towards the target: the same speed at 30, 60 or 120 fps.
+      fold.current += d * (1 - Math.exp(-dt * 11));
       pkg.setFold(fold.current);
       refit();
       invalidate();
@@ -199,6 +231,26 @@ function PackageView({
     invalidate();
   };
 
+  const flyTo = (azimuth: number, polar: number, distance?: number) => {
+    const ctrl = controls.current;
+    if (!ctrl) return setView(azimuth, polar, distance);
+    const { target: t, distance: d } = fit();
+    const from = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctrl.target));
+    // Take the short way round.
+    let az = azimuth;
+    while (az - from.theta > Math.PI) az -= Math.PI * 2;
+    while (az - from.theta < -Math.PI) az += Math.PI * 2;
+    const to = { az, polar, r: d * (distance ?? cameraRef.current.distance), t };
+    const turn = Math.abs(az - from.theta) + Math.abs(polar - from.phi);
+    flight.current = {
+      from: { az: from.theta, polar: from.phi, r: from.radius, t: ctrl.target.clone() },
+      to,
+      start: performance.now(),
+      duration: 380 + Math.min(1, turn / Math.PI) * 420,
+    };
+    invalidate();
+  };
+
   // Re-frame whenever the structure (size) changes.
   useEffect(() => {
     const c = cameraRef.current;
@@ -213,6 +265,7 @@ function PackageView({
       controls: controls.current,
       pkg,
       setView,
+      flyTo,
       fit,
       setFoldImmediate(t) {
         target.current = t;
@@ -285,6 +338,10 @@ function PackageView({
         dampingFactor={0.12}
         minDistance={0.02}
         maxDistance={20}
+        onStart={() => {
+          // The user grabbed the view: stop any flight right where it is.
+          flight.current = null;
+        }}
         onEnd={() => {
           if (!onCameraChange || !controls.current) return;
           const offset = cam.position.clone().sub(controls.current.target);
@@ -302,11 +359,18 @@ export interface ViewerProps extends PackageViewProps {
 }
 
 export function Viewer({ className, ...props }: ViewerProps) {
+  // Fade the canvas in once WebGL is up, instead of flashing an empty frame.
+  const [ready, setReady] = useState(false);
   return (
     <div
       className={`relative h-full w-full ${props.scene.transparent ? "checker" : ""} ${className ?? ""}`}
     >
       <Canvas
+        onCreated={({ gl }) => {
+          setMaxAnisotropy(gl.capabilities.getMaxAnisotropy());
+          requestAnimationFrame(() => setReady(true));
+        }}
+        style={{ opacity: ready ? 1 : 0, transition: "opacity 400ms var(--ease-out)" }}
         frameloop="demand"
         dpr={[1, 2]}
         camera={{ fov: 32, position: [0.3, 0.25, 0.4], near: 0.001, far: 100 }}

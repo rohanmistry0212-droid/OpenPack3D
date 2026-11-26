@@ -4,10 +4,12 @@ import {
   detectStructure,
   fitAbsolute,
   getStructure,
+  rotateMask,
   scaleDetection,
   structureMask,
   structures,
   variantBounds,
+  type DetectionVariant,
   type Mask,
 } from "../src";
 
@@ -19,7 +21,7 @@ const folding = structures
 function artworkOf(
   id: string,
   params: Record<string, number>,
-  variant: "printable" | "full",
+  variant: DetectionVariant,
   px = 800,
 ): Mask {
   const b = buildStructure(id, params);
@@ -28,6 +30,10 @@ function artworkOf(
 }
 
 const ratio = (p: Record<string, number>, k: string) => p[k]! / p.W!;
+
+/** Structures whose flat nets are identical (they only differ in how they close). */
+const SAME_NET: Record<string, string[]> = { tray: ["tray-lid"], "tray-lid": ["tray"] };
+const sameNet = (a: string, b: string) => a === b || (SAME_NET[a]?.includes(b) ?? false);
 
 describe("box style detection", () => {
   it.each(folding)(
@@ -55,12 +61,15 @@ describe("box style detection", () => {
             .slice(0, 3)
             .map((r) => `${r.structureId} ${r.score.toFixed(3)}`)
             .join(", ")}`,
-        ).toBe(id);
+        ).toSatisfy((got: string) => sameNet(got, id));
         expect(top.score).toBeGreaterThan(0.95);
         // Second best must be clearly worse, so the choice is not a coin flip.
         // (A display box whose header equals its front height *is* a tray, so that pair may tie.)
-        if (results[1] && !(id === "tray" && results[1].structureId === "display-box")) {
-          expect(top.score - results[1].score).toBeGreaterThan(0.015);
+        const rival = results.find((r) => !sameNet(r.structureId, id));
+        const tiesWithDisplay =
+          (id === "tray" || id === "tray-lid") && rival?.structureId === "display-box";
+        if (rival && !tiesWithDisplay) {
+          expect(top.score - rival.score).toBeGreaterThan(0.015);
         }
         // Proportions within 1 % (gable: 1.5 %, its handle/roof trade-off makes the optimum flatter).
         const tol = id === "gable-box" ? 0.015 : 0.01;
@@ -125,4 +134,46 @@ describe("absolute size fit", () => {
     },
     60_000,
   );
+});
+
+describe("printer-style artwork", () => {
+  it("recognises artwork that only prints the faces and lids (no tuck or dust flaps)", () => {
+    const params = { L: 110, W: 35, H: 151, t: 0.4 };
+    const results = detectStructure(artworkOf("reverse-tuck-end-left-glue", params, "faces"));
+    expect(results[0]!.structureId).toBe("reverse-tuck-end-left-glue");
+    expect(results[0]!.variant).toBe("faces");
+    expect(results[0]!.score).toBeGreaterThan(0.97);
+    for (const k of ["L", "H"])
+      expect(
+        Math.abs(ratio(results[0]!.params, k) / ratio(params, k) - 1),
+        `${k}: ${JSON.stringify(results[0]!.params)}`,
+        // Thin side panels are only ~100 px wide here, so proportions settle within ~2 %; the
+        // absolute fit on real files (physical width known) tightens this further.
+      ).toBeLessThan(0.025);
+  }, 60_000);
+
+  it("recognises flaps painted as plain rectangles of background colour", () => {
+    const params = { L: 120, W: 45, H: 120, T: 20, t: 0.45 };
+    const results = detectStructure(artworkOf("snap-lock-bottom", params, "blocks"));
+    expect(results[0]!.structureId).toBe("snap-lock-bottom");
+    expect(results[0]!.variant).toBe("blocks");
+    expect(results[0]!.score).toBeGreaterThan(0.97);
+  }, 60_000);
+
+  it("rotates masks by quarter turns", () => {
+    const m: Mask = { width: 3, height: 2, data: new Uint8Array([1, 0, 0, 0, 0, 1]) };
+    expect(Array.from(rotateMask(m, 1).data)).toEqual([0, 1, 0, 0, 1, 0]);
+    expect(rotateMask(m, 1).width).toBe(2);
+    expect(Array.from(rotateMask(m, 2).data)).toEqual([1, 0, 0, 0, 0, 1]);
+    expect(rotateMask(rotateMask(m, 1), 3)).toEqual(m);
+  });
+
+  it("finds a dieline laid out sideways once the sheet is turned upright", () => {
+    const params = { L: 50, W: 25, H: 115, t: 0.4 };
+    const upright = artworkOf("reverse-tuck-end-left-glue", params, "printable", 600);
+    const sideways = rotateMask(upright, 3);
+    const back = detectStructure(rotateMask(sideways, 1))[0]!;
+    expect(back.structureId).toBe("reverse-tuck-end-left-glue");
+    expect(back.score).toBeGreaterThan(0.97);
+  }, 60_000);
 });

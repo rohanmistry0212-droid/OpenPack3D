@@ -1,10 +1,18 @@
 import { computeDieline, translateDieline } from "./dieline";
 import { clamp, pointInPolygon, polygonBounds } from "./math";
-import { reverseTuckEnd, sleeve, straightTuckEnd, tray } from "./structures/boxes";
+import {
+  reverseTuckEnd,
+  reverseTuckEndLeftGlue,
+  sleeve,
+  straightTuckEnd,
+  tray,
+  trayLid,
+} from "./structures/boxes";
 import {
   displayBox,
   gableBox,
   mailerBox,
+  rollEndMailer,
   shippingBox,
   snapLockBottom,
 } from "./structures/moreBoxes";
@@ -25,11 +33,14 @@ export * from "./fold";
 
 export const structures: StructureDef[] = [
   reverseTuckEnd,
+  reverseTuckEndLeftGlue,
   straightTuckEnd,
   snapLockBottom,
   mailerBox,
+  rollEndMailer,
   shippingBox,
   gableBox,
+  trayLid,
   tray,
   displayBox,
   sleeve,

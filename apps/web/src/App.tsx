@@ -1,7 +1,7 @@
-import { Loader2 } from "lucide-react";
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Link, Route, Routes } from "react-router";
+import { lazy, Suspense, type ReactNode } from "react";
+import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router";
 import { Toaster } from "sonner";
+import { Loading } from "./components/ui";
 import "./lib/fonts";
 
 // Route-level code splitting keeps the first load small; the 3D/editor stack loads on demand.
@@ -17,10 +17,14 @@ const ShareViewer = lazy(() =>
 );
 const EmbedPage = lazy(() => import("./pages/SharePage").then((m) => ({ default: m.EmbedPage })));
 
-function Loading() {
+/** Each page fades up gently when the route changes. */
+function PageTransition({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  // The editor swaps between /editor/new/x and /editor/local/id on first save: same page.
+  const key = pathname.startsWith("/editor") ? "/editor" : pathname;
   return (
-    <div className="flex h-full items-center justify-center text-slate-500">
-      <Loader2 className="mr-2 animate-spin" size={18} /> Loading…
+    <div key={key} className="h-full animate-page-in">
+      {children}
     </div>
   );
 }
@@ -40,17 +44,19 @@ export function App() {
   return (
     <BrowserRouter>
       <Suspense fallback={<Loading />}>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/editor" element={<EditorPage />} />
-          <Route path="/editor/:source/:id" element={<EditorPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/s/:slug" element={<ShareViewer />} />
-          <Route path="/embed/:slug" element={<EmbedPage />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <PageTransition>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/editor" element={<EditorPage />} />
+            <Route path="/editor/:source/:id" element={<EditorPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/s/:slug" element={<ShareViewer />} />
+            <Route path="/embed/:slug" element={<EmbedPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </PageTransition>
       </Suspense>
       <Toaster position="bottom-right" richColors closeButton />
     </BrowserRouter>

@@ -97,7 +97,10 @@ export function dustFlaps(
   });
 }
 
-/** Lid + tuck flap hinged on `parent` (front or back) at top or bottom. */
+/**
+ * Lid + tuck flap hinged on `parent` (front or back) at top or bottom. A tuck that slides into the
+ * panel carrying the glue flap goes behind the glue flap (`tuckLayer` 2), not into the same layer.
+ */
 export function lidWithTuck(
   parent: "front" | "back",
   where: "top" | "bottom",
@@ -105,6 +108,7 @@ export function lidWithTuck(
   W: number,
   H: number,
   tuck: number,
+  tuckLayer = 1,
 ): PanelDef[] {
   const x0 = parent === "front" ? 0 : L + W;
   const dir = where === "top" ? -1 : 1;
@@ -128,7 +132,7 @@ export function lidWithTuck(
       polygon: tuckFlap(x0, yFar, L, tuck, dir),
       parent: lidId,
       hinge: { a: v2(x0, yFar), b: v2(x0 + L, yFar), angle: 90, order: ORDER.tuck },
-      layer: 1,
+      layer: tuckLayer,
       printable: true,
     },
   ];
@@ -153,8 +157,128 @@ export const reverseTuckEnd: StructureDef = {
         ...tubeBody(L, W, H),
         ...dustFlaps(L, W, H, dust, "top"),
         ...dustFlaps(L, W, H, dust, "bottom"),
-        ...lidWithTuck("back", "top", L, W, H, tuck),
+        // The glue flap lies inside the front, so the top tuck slides in behind it.
+        ...lidWithTuck("back", "top", L, W, H, tuck, 2),
         ...lidWithTuck("front", "bottom", L, W, H, tuck),
+      ],
+    };
+  },
+};
+
+/**
+ * Reverse tuck end in the layout most carton printers use: glue | back | left | front | right.
+ * The glue flap sits on the back panel's free (left) edge, the top lid + tuck hang off the back
+ * and the bottom lid + tuck off the front. Same closed box as `reverseTuckEnd`, different net,
+ * so artwork laid out this way only registers against this structure.
+ */
+export const reverseTuckEndLeftGlue: StructureDef = {
+  id: "reverse-tuck-end-left-glue",
+  name: "Reverse Tuck End Box (left glue)",
+  category: "box",
+  reference: "ECMA A20.20 (glue on back panel)",
+  description:
+    "Printer-style reverse tuck: glue flap on the left of the back panel, top tuck on the back, bottom tuck on the front.",
+  params: sizeParams(105, 80, 105),
+  build(p) {
+    const { L, W, H, tuck, dust } = closureDims(p);
+    const g = Math.min(15, Math.max(8, W * 0.35), L * 0.4);
+    const xBack = 0;
+    const xLeft = L;
+    const xFront = L + W;
+    const xRight = 2 * L + W;
+    const side = (id: "left" | "right", x0: number, parent: string, hingeX: number): PanelDef => ({
+      id,
+      name: id === "left" ? "Left side" : "Right side",
+      role: "face",
+      polygon: rect(x0, 0, W, H),
+      parent,
+      hinge: { a: v2(hingeX, 0), b: v2(hingeX, H), angle: 90, order: ORDER.body },
+      printable: true,
+    });
+    const dusts = (where: "top" | "bottom"): PanelDef[] => {
+      const y = where === "top" ? 0 : H;
+      const dir = where === "top" ? -1 : 1;
+      return (
+        [
+          ["left", xLeft],
+          ["right", xRight],
+        ] as const
+      ).map(([s, x0]) => ({
+        id: `${where}_dust_${s}`,
+        name: `${where === "top" ? "Top" : "Bottom"} dust flap (${s})`,
+        role: "dust",
+        polygon: dustFlap(x0, y, W, dust, dir),
+        parent: s,
+        hinge: { a: v2(x0, y), b: v2(x0 + W, y), angle: 90, order: ORDER.dust },
+        layer: 1,
+        printable: true,
+      }));
+    };
+    const lid = (where: "top" | "bottom", parent: "back" | "front", x0: number): PanelDef[] => {
+      const y = where === "top" ? 0 : H;
+      const dir = where === "top" ? -1 : 1;
+      const yFar = y + dir * W;
+      const label = where === "top" ? "Top" : "Bottom";
+      return [
+        {
+          id: `${where}_lid`,
+          name: `${label} lid`,
+          role: "lid",
+          polygon: rect(x0, Math.min(y, yFar), L, W),
+          parent,
+          hinge: { a: v2(x0, y), b: v2(x0 + L, y), angle: 90, order: ORDER.lid },
+          printable: true,
+        },
+        {
+          id: `${where}_tuck`,
+          name: `${label} tuck flap`,
+          role: "tuck",
+          polygon: tuckFlap(x0, yFar, L, tuck, dir),
+          parent: `${where}_lid`,
+          hinge: { a: v2(x0, yFar), b: v2(x0 + L, yFar), angle: 90, order: ORDER.tuck },
+          layer: 1,
+          printable: true,
+        },
+      ];
+    };
+    return {
+      kind: "folding",
+      rootId: "front",
+      thickness: p.t!,
+      insidePrint: true,
+      panels: [
+        {
+          id: "front",
+          name: "Front",
+          role: "face",
+          polygon: rect(xFront, 0, L, H),
+          printable: true,
+        },
+        side("left", xLeft, "front", xFront),
+        {
+          id: "back",
+          name: "Back",
+          role: "face",
+          polygon: rect(xBack, 0, L, H),
+          parent: "left",
+          hinge: { a: v2(xLeft, 0), b: v2(xLeft, H), angle: 90, order: ORDER.body },
+          printable: true,
+        },
+        side("right", xRight, "front", xRight),
+        {
+          id: "glue",
+          name: "Glue flap",
+          role: "glue",
+          polygon: glueFlap(xBack, 0, H, g, -1),
+          parent: "back",
+          hinge: { a: v2(xBack, 0), b: v2(xBack, H), angle: 90, order: ORDER.body },
+          layer: 1,
+          printable: false,
+        },
+        ...dusts("top"),
+        ...dusts("bottom"),
+        ...lid("top", "back", xBack),
+        ...lid("bottom", "front", xFront),
       ],
     };
   },
@@ -179,8 +303,9 @@ export const straightTuckEnd: StructureDef = {
         ...tubeBody(L, W, H),
         ...dustFlaps(L, W, H, dust, "top"),
         ...dustFlaps(L, W, H, dust, "bottom"),
-        ...lidWithTuck("back", "top", L, W, H, tuck),
-        ...lidWithTuck("back", "bottom", L, W, H, tuck),
+        // Both tucks slide into the front, behind the glue flap.
+        ...lidWithTuck("back", "top", L, W, H, tuck, 2),
+        ...lidWithTuck("back", "bottom", L, W, H, tuck, 2),
       ],
     };
   },
@@ -295,5 +420,25 @@ export const tray: StructureDef = {
       closedRotation: { axis: [1, 0, 0], angle: 90 },
       panels,
     };
+  },
+};
+
+/**
+ * Lid of a two-piece (lid & base) box: the same net as the folding tray, but it closes face
+ * down, so the printed base panel becomes the top of the pack. Artwork that puts the hero image
+ * on the base panel is a lid, so on an exact tie with the tray detection prefers this.
+ */
+export const trayLid: StructureDef = {
+  ...tray,
+  id: "tray-lid",
+  name: "Tray Lid (lid & base box)",
+  reference: "ECMA B10.20 (as telescoping lid)",
+  description:
+    "Top half of a lid-and-base box: a printed top panel with four walls and corner flaps, worn over a tray.",
+  build(p) {
+    const b = tray.build(p);
+    return { ...b, closedRotation: { axis: [1, 0, 0], angle: -90 } } as ReturnType<
+      typeof tray.build
+    >;
   },
 };

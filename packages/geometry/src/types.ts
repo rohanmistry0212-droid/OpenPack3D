@@ -152,6 +152,8 @@ export interface StructureDef {
    * every size folds correctly. Defaults to [L, H, W].
    */
   closedSize?: (params: Params) => [number, number, number];
+  /** Set to false for shapes too generic to recognise from artwork (e.g. a plain sleeve). */
+  detectable?: boolean;
   /** Builds geometry in raw dieline coordinates (any origin). Normalised by the registry. */
   build(
     params: Params,

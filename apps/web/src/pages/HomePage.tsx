@@ -1,6 +1,8 @@
 import { structures } from "@openpack3d/geometry";
-import { Cloud, FolderOpen, HardDrive, LogIn, LogOut, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Cloud, FolderOpen, HardDrive, LogIn, LogOut, Plus, Trash2, Wand2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { setPendingArtwork } from "../detect/flow";
+import { ACCEPT_ATTR } from "../import/importFile";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button, Empty } from "../components/ui";
@@ -14,6 +16,7 @@ export function HomePage() {
   const navigate = useNavigate();
   const session = useSession();
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
+  const artworkRef = useRef<HTMLInputElement>(null);
   const [shareList, setShareList] = useState<Awaited<ReturnType<typeof api.listShares>>>([]);
 
   const refresh = async () => {
@@ -101,6 +104,27 @@ export function HomePage() {
             >
               New tuck end box
             </Button>
+            <Button
+              variant="secondary"
+              className="border-0"
+              icon={<Wand2 size={16} />}
+              onClick={() => artworkRef.current?.click()}
+            >
+              Start from my dieline artwork
+            </Button>
+            <input
+              ref={artworkRef}
+              type="file"
+              hidden
+              accept={ACCEPT_ATTR}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (!f) return;
+                setPendingArtwork(f);
+                navigate("/editor/new/auto");
+              }}
+            />
             <Button
               variant="ghost"
               className="text-white hover:bg-white/10"

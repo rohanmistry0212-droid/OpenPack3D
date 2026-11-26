@@ -40,6 +40,8 @@ import { ScenePanel, VIEWS } from "./panels/ScenePanel";
 import { SizePanel } from "./panels/SizePanel";
 import { ShareModal } from "./ShareModal";
 import { VersionsModal } from "./VersionsModal";
+import { DetectDialogs } from "../detect/DetectDialogs";
+import { autoDetectAndApply, takePendingArtwork } from "../detect/flow";
 
 const TABS: { id: LeftTab; label: string; icon: ReactNode }[] = [
   { id: "models", label: "Models", icon: <Box size={18} /> },
@@ -63,7 +65,11 @@ function useProjectLoader() {
     (async () => {
       setLoading(true);
       try {
-        if (params.source === "new") {
+        if (params.source === "new" && params.id === "auto") {
+          newProject("reverse-tuck-end");
+          const file = takePendingArtwork();
+          if (file) void autoDetectAndApply(file);
+        } else if (params.source === "new") {
           newProject(params.id ?? "reverse-tuck-end");
         } else if (params.source === "local" && params.id) {
           const doc = await loadLocal(params.id);
@@ -432,6 +438,7 @@ export function EditorPage() {
       </div>
       <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} />
       <VersionsModal open={historyOpen} onClose={() => setHistoryOpen(false)} />
+      <DetectDialogs />
     </div>
   );
 }

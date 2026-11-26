@@ -19,18 +19,17 @@ export async function makeDielinePdf(build: StructureBuild, title = "JACY"): Pro
   ];
   const H = build.artboard.height;
   build.panels.forEach((p, i) => {
+    if (p.printable === false) return; // designers usually leave the glue flap unprinted
     const r = polygonBounds(p.polygon);
-    page.drawRectangle({
-      x: r.x * pt,
-      y: (H - r.y - r.height) * pt,
-      width: r.width * pt,
-      height: r.height * pt,
-      color: rgb(...colors[i % colors.length]!),
-    });
+    // Draw the true panel outline (SVG coordinates: y down from the page top-left).
+    const d =
+      p.polygon.map((q, k) => `${k ? "L" : "M"}${q.x.toFixed(3)} ${q.y.toFixed(3)}`).join(" ") +
+      " Z";
+    page.drawSvgPath(d, { x: 0, y: H * pt, scale: pt, color: rgb(...colors[i % colors.length]!) });
     page.drawText(p.name.slice(0, 14), {
       x: (r.x + 2) * pt,
       y: (H - r.y - r.height / 2) * pt,
-      size: 8,
+      size: 6,
       font,
       color: rgb(1, 1, 1),
     });

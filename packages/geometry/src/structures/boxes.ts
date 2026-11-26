@@ -190,6 +190,7 @@ export const sleeve: StructureDef = {
   id: "sleeve",
   name: "Sleeve",
   category: "sleeve",
+  detectable: false,
   description: "Open-ended four-panel sleeve with a glue flap, used over trays or as a band.",
   params: sizeParams(120, 40, 80),
   build(p) {

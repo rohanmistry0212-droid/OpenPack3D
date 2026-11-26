@@ -1,5 +1,15 @@
 import { polygonBounds } from "@openpack3d/geometry";
-import { Barcode, Circle, ImagePlus, QrCode, Square, Triangle, Type, Upload } from "lucide-react";
+import {
+  Barcode,
+  Circle,
+  ImagePlus,
+  QrCode,
+  Square,
+  Triangle,
+  Type,
+  Upload,
+  Wand2,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button, ColorInput, Modal, Section, Segmented } from "../../components/ui";
@@ -14,6 +24,7 @@ import {
 } from "../../lib/layers";
 import { currentSurfaceBuild, useEditor } from "../../lib/store";
 import { LayerProperties } from "./LayerProperties";
+import { autoDetectAndApply } from "../../detect/flow";
 
 export function DesignPanel() {
   const side = useEditor((s) => s.side);
@@ -24,6 +35,7 @@ export function DesignPanel() {
   const setSurfaceBackground = useEditor((s) => s.setSurfaceBackground);
   const addLayers = useEditor((s) => s.addLayers);
   const fileRef = useRef<HTMLInputElement>(null);
+  const detectRef = useRef<HTMLInputElement>(null);
   const [pdfPick, setPdfPick] = useState<{ file: File; pages: number } | null>(null);
   const [panelFill, setPanelFill] = useState("#7c3aed");
 
@@ -47,6 +59,17 @@ export function DesignPanel() {
   };
 
   const addFile = async (f: File, page?: number) => {
+    // First artwork in an empty project: recognise the box style from the dieline and apply it.
+    const st = useEditor.getState();
+    if (
+      !page &&
+      st.doc.outside.layers.length === 0 &&
+      st.doc.inside.layers.length === 0 &&
+      !st.doc.outside.background
+    ) {
+      await autoDetectAndApply(f);
+      return;
+    }
     const id = toast.loading(`Importing ${f.name}…`);
     try {
       const res = await importFile(f, { page });
@@ -115,6 +138,25 @@ export function DesignPanel() {
             PNG, JPG, WebP, SVG, PDF, AI, PSD · up to 200 MB · or drop on the canvas
           </span>
         </button>
+        <input
+          ref={detectRef}
+          type="file"
+          hidden
+          accept={ACCEPT_ATTR}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) void autoDetectAndApply(f);
+          }}
+        />
+        <Button
+          size="sm"
+          className="mt-2 w-full"
+          icon={<Wand2 size={13} />}
+          onClick={() => detectRef.current?.click()}
+        >
+          Detect box style from dieline artwork
+        </Button>
         <p className="mt-2 text-[11px] text-slate-500">
           Tip: download the dieline (Size tab), design on it in your favourite app, then upload the
           PDF – it lands exactly on the panels.

@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { IconButton } from "../components/ui";
 import { importFile } from "../import/importFile";
+import { autoDetectAndApply } from "../detect/flow";
 import { layerFromImport } from "../lib/layers";
 import { useEditor } from "../lib/store";
 import { layerIdOf, layerToFabric } from "../render/fabricAdapter";
@@ -500,6 +501,15 @@ export function DesignCanvas() {
     const b = state.side === "inside" ? state.insideBuild : state.build;
     const c = canvasRef.current;
     for (const f of files) {
+      const cur = useEditor.getState().doc;
+      if (
+        cur.outside.layers.length === 0 &&
+        cur.inside.layers.length === 0 &&
+        !cur.outside.background
+      ) {
+        await autoDetectAndApply(f);
+        continue;
+      }
       const id = toast.loading(`Importing ${f.name}…`);
       try {
         const res = await importFile(f);

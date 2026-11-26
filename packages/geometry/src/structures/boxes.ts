@@ -6,7 +6,15 @@ const sizeParams = (L: number, W: number, H: number): Record<string, ParamSpec> 
   L: { label: "Length", min: 20, max: 600, default: L, step: 1, unit: "mm", group: "size" },
   W: { label: "Width", min: 15, max: 400, default: W, step: 1, unit: "mm", group: "size" },
   H: { label: "Height", min: 15, max: 800, default: H, step: 1, unit: "mm", group: "size" },
-  t: { label: "Board thickness", min: 0.2, max: 3, default: 0.4, step: 0.05, unit: "mm", group: "advanced" },
+  t: {
+    label: "Board thickness",
+    min: 0.2,
+    max: 3,
+    default: 0.4,
+    step: 0.05,
+    unit: "mm",
+    group: "advanced",
+  },
 });
 
 const ORDER = { body: 0, dust: 1, lid: 2, tuck: 3 } as const;
@@ -18,20 +26,41 @@ function tubeBody(L: number, W: number, H: number): PanelDef[] {
   return [
     { id: "front", name: "Front", role: "face", polygon: rect(0, 0, L, H), printable: true },
     {
-      id: "right", name: "Right side", role: "face", polygon: rect(xs[1]!, 0, W, H), parent: "front",
-      hinge: { a: v2(xs[1]!, 0), b: v2(xs[1]!, H), angle: 90, order: ORDER.body }, printable: true,
+      id: "right",
+      name: "Right side",
+      role: "face",
+      polygon: rect(xs[1]!, 0, W, H),
+      parent: "front",
+      hinge: { a: v2(xs[1]!, 0), b: v2(xs[1]!, H), angle: 90, order: ORDER.body },
+      printable: true,
     },
     {
-      id: "back", name: "Back", role: "face", polygon: rect(xs[2]!, 0, L, H), parent: "right",
-      hinge: { a: v2(xs[2]!, 0), b: v2(xs[2]!, H), angle: 90, order: ORDER.body }, printable: true,
+      id: "back",
+      name: "Back",
+      role: "face",
+      polygon: rect(xs[2]!, 0, L, H),
+      parent: "right",
+      hinge: { a: v2(xs[2]!, 0), b: v2(xs[2]!, H), angle: 90, order: ORDER.body },
+      printable: true,
     },
     {
-      id: "left", name: "Left side", role: "face", polygon: rect(xs[3]!, 0, W, H), parent: "back",
-      hinge: { a: v2(xs[3]!, 0), b: v2(xs[3]!, H), angle: 90, order: ORDER.body }, printable: true,
+      id: "left",
+      name: "Left side",
+      role: "face",
+      polygon: rect(xs[3]!, 0, W, H),
+      parent: "back",
+      hinge: { a: v2(xs[3]!, 0), b: v2(xs[3]!, H), angle: 90, order: ORDER.body },
+      printable: true,
     },
     {
-      id: "glue", name: "Glue flap", role: "glue", polygon: glueFlap(xs[4]!, 0, H, g, 1), parent: "left",
-      hinge: { a: v2(xs[4]!, 0), b: v2(xs[4]!, H), angle: 90, order: ORDER.body }, layer: 1, printable: false,
+      id: "glue",
+      name: "Glue flap",
+      role: "glue",
+      polygon: glueFlap(xs[4]!, 0, H, g, 1),
+      parent: "left",
+      hinge: { a: v2(xs[4]!, 0), b: v2(xs[4]!, H), angle: 90, order: ORDER.body },
+      layer: 1,
+      printable: false,
     },
   ];
 }
@@ -44,7 +73,13 @@ function closureDims(p: Params) {
 }
 
 /** Dust flaps on top (dir -1) or bottom (dir +1) of both side panels. */
-function dustFlaps(L: number, W: number, H: number, dust: number, where: "top" | "bottom"): PanelDef[] {
+function dustFlaps(
+  L: number,
+  W: number,
+  H: number,
+  dust: number,
+  where: "top" | "bottom",
+): PanelDef[] {
   const y = where === "top" ? 0 : H;
   const dir = where === "top" ? -1 : 1;
   return (["right", "left"] as const).map((side) => {
@@ -78,14 +113,23 @@ function lidWithTuck(
   const lidId = `${where}_lid`;
   return [
     {
-      id: lidId, name: `${where === "top" ? "Top" : "Bottom"} lid`, role: "lid",
-      polygon: rect(x0, Math.min(y, yFar), L, W), parent,
-      hinge: { a: v2(x0, y), b: v2(x0 + L, y), angle: 90, order: ORDER.lid }, printable: true,
+      id: lidId,
+      name: `${where === "top" ? "Top" : "Bottom"} lid`,
+      role: "lid",
+      polygon: rect(x0, Math.min(y, yFar), L, W),
+      parent,
+      hinge: { a: v2(x0, y), b: v2(x0 + L, y), angle: 90, order: ORDER.lid },
+      printable: true,
     },
     {
-      id: `${where}_tuck`, name: `${where === "top" ? "Top" : "Bottom"} tuck flap`, role: "tuck",
-      polygon: tuckFlap(x0, yFar, L, tuck, dir), parent: lidId,
-      hinge: { a: v2(x0, yFar), b: v2(x0 + L, yFar), angle: 90, order: ORDER.tuck }, layer: 1, printable: true,
+      id: `${where}_tuck`,
+      name: `${where === "top" ? "Top" : "Bottom"} tuck flap`,
+      role: "tuck",
+      polygon: tuckFlap(x0, yFar, L, tuck, dir),
+      parent: lidId,
+      hinge: { a: v2(x0, yFar), b: v2(x0 + L, yFar), angle: 90, order: ORDER.tuck },
+      layer: 1,
+      printable: true,
     },
   ];
 }
@@ -95,7 +139,8 @@ export const reverseTuckEnd: StructureDef = {
   name: "Reverse Tuck End Box",
   category: "box",
   reference: "ECMA A20.20",
-  description: "Folding carton with the top tuck closing front-to-back and the bottom tuck back-to-front.",
+  description:
+    "Folding carton with the top tuck closing front-to-back and the bottom tuck back-to-front.",
   params: sizeParams(100, 60, 160),
   build(p) {
     const { L, W, H, tuck, dust } = closureDims(p);
@@ -120,7 +165,8 @@ export const straightTuckEnd: StructureDef = {
   name: "Straight Tuck End Box",
   category: "box",
   reference: "ECMA A20.20.03.01",
-  description: "Folding carton with both tucks hinged on the back panel, closing towards the front.",
+  description:
+    "Folding carton with both tucks hinged on the back panel, closing towards the front.",
   params: sizeParams(80, 40, 120),
   build(p) {
     const { L, W, H, tuck, dust } = closureDims(p);
@@ -148,7 +194,13 @@ export const sleeve: StructureDef = {
   params: sizeParams(120, 40, 80),
   build(p) {
     const { L, W, H } = p as { L: number; W: number; H: number };
-    return { kind: "folding", rootId: "front", thickness: p.t!, insidePrint: true, panels: tubeBody(L, W, H) };
+    return {
+      kind: "folding",
+      rootId: "front",
+      thickness: p.t!,
+      insidePrint: true,
+      panels: tubeBody(L, W, H),
+    };
   },
 };
 
@@ -162,7 +214,15 @@ export const tray: StructureDef = {
     L: { label: "Length", min: 30, max: 600, default: 150, step: 1, unit: "mm", group: "size" },
     W: { label: "Width", min: 30, max: 400, default: 100, step: 1, unit: "mm", group: "size" },
     H: { label: "Height", min: 10, max: 200, default: 40, step: 1, unit: "mm", group: "size" },
-    t: { label: "Board thickness", min: 0.2, max: 3, default: 0.5, step: 0.05, unit: "mm", group: "advanced" },
+    t: {
+      label: "Board thickness",
+      min: 0.2,
+      max: 3,
+      default: 0.5,
+      step: 0.05,
+      unit: "mm",
+      group: "advanced",
+    },
   },
   build(p) {
     const { L, W, H } = p as { L: number; W: number; H: number };
@@ -170,32 +230,62 @@ export const tray: StructureDef = {
     const panels: PanelDef[] = [
       { id: "base", name: "Base", role: "base", polygon: rect(0, 0, L, W), printable: true },
       {
-        id: "wall_back", name: "Back wall", role: "wall", polygon: rect(0, -H, L, H), parent: "base",
-        hinge: { a: v2(0, 0), b: v2(L, 0), angle: 90, order: 0 }, printable: true,
+        id: "wall_back",
+        name: "Back wall",
+        role: "wall",
+        polygon: rect(0, -H, L, H),
+        parent: "base",
+        hinge: { a: v2(0, 0), b: v2(L, 0), angle: 90, order: 0 },
+        printable: true,
       },
       {
-        id: "wall_front", name: "Front wall", role: "wall", polygon: rect(0, W, L, H), parent: "base",
-        hinge: { a: v2(0, W), b: v2(L, W), angle: 90, order: 0 }, printable: true,
+        id: "wall_front",
+        name: "Front wall",
+        role: "wall",
+        polygon: rect(0, W, L, H),
+        parent: "base",
+        hinge: { a: v2(0, W), b: v2(L, W), angle: 90, order: 0 },
+        printable: true,
       },
       {
-        id: "wall_left", name: "Left wall", role: "wall", polygon: rect(-H, 0, H, W), parent: "base",
-        hinge: { a: v2(0, 0), b: v2(0, W), angle: 90, order: 2 }, printable: true,
+        id: "wall_left",
+        name: "Left wall",
+        role: "wall",
+        polygon: rect(-H, 0, H, W),
+        parent: "base",
+        hinge: { a: v2(0, 0), b: v2(0, W), angle: 90, order: 2 },
+        printable: true,
       },
       {
-        id: "wall_right", name: "Right wall", role: "wall", polygon: rect(L, 0, H, W), parent: "base",
-        hinge: { a: v2(L, 0), b: v2(L, W), angle: 90, order: 2 }, printable: true,
+        id: "wall_right",
+        name: "Right wall",
+        role: "wall",
+        polygon: rect(L, 0, H, W),
+        parent: "base",
+        hinge: { a: v2(L, 0), b: v2(L, W), angle: 90, order: 2 },
+        printable: true,
       },
     ];
     const corner = (wall: "wall_back" | "wall_front", side: "left" | "right"): PanelDef => {
       const y0 = wall === "wall_back" ? -H : W;
       const x = side === "left" ? 0 : L;
       return {
-        id: `${wall}_flap_${side}`, name: `Corner flap (${wall.replace("wall_", "")} ${side})`, role: "flap",
-        polygon: glueFlap(x, y0, H, f, side === "left" ? -1 : 1), parent: wall,
-        hinge: { a: v2(x, y0), b: v2(x, y0 + H), angle: 90, order: 1 }, layer: 1, printable: false,
+        id: `${wall}_flap_${side}`,
+        name: `Corner flap (${wall.replace("wall_", "")} ${side})`,
+        role: "flap",
+        polygon: glueFlap(x, y0, H, f, side === "left" ? -1 : 1),
+        parent: wall,
+        hinge: { a: v2(x, y0), b: v2(x, y0 + H), angle: 90, order: 1 },
+        layer: 1,
+        printable: false,
       };
     };
-    panels.push(corner("wall_back", "left"), corner("wall_back", "right"), corner("wall_front", "left"), corner("wall_front", "right"));
+    panels.push(
+      corner("wall_back", "left"),
+      corner("wall_back", "right"),
+      corner("wall_front", "left"),
+      corner("wall_front", "right"),
+    );
     return {
       kind: "folding",
       rootId: "base",

@@ -11,10 +11,18 @@ interface ProfilePoint {
 function computeNormals(positions: number[], indices: number[]): number[] {
   const normals = new Array<number>(positions.length).fill(0);
   for (let i = 0; i < indices.length; i += 3) {
-    const a = indices[i]! * 3, b = indices[i + 1]! * 3, c = indices[i + 2]! * 3;
-    const ux = positions[b]! - positions[a]!, uy = positions[b + 1]! - positions[a + 1]!, uz = positions[b + 2]! - positions[a + 2]!;
-    const vx = positions[c]! - positions[a]!, vy = positions[c + 1]! - positions[a + 1]!, vz = positions[c + 2]! - positions[a + 2]!;
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const a = indices[i]! * 3,
+      b = indices[i + 1]! * 3,
+      c = indices[i + 2]! * 3;
+    const ux = positions[b]! - positions[a]!,
+      uy = positions[b + 1]! - positions[a + 1]!,
+      uz = positions[b + 2]! - positions[a + 2]!;
+    const vx = positions[c]! - positions[a]!,
+      vy = positions[c + 1]! - positions[a + 1]!,
+      vz = positions[c + 2]! - positions[a + 2]!;
+    const nx = uy * vz - uz * vy,
+      ny = uz * vx - ux * vz,
+      nz = ux * vy - uy * vx;
     for (const k of [a, b, c]) {
       normals[k] = normals[k]! + nx;
       normals[k + 1] = normals[k + 1]! + ny;
@@ -44,7 +52,12 @@ function toMesh(positions: number[], uvs: number[], indices: number[]): MeshData
  * Grid mesh: `rows` × `cols` vertices from a position/uv generator. Faces wind counter-clockwise
  * when columns increase to the viewer's right and rows increase upwards.
  */
-function grid(rows: number, cols: number, at: (i: number, j: number) => { p: [number, number, number]; uv: [number, number] }, flip = false): MeshData {
+function grid(
+  rows: number,
+  cols: number,
+  at: (i: number, j: number) => { p: [number, number, number]; uv: [number, number] },
+  flip = false,
+): MeshData {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -57,7 +70,10 @@ function grid(rows: number, cols: number, at: (i: number, j: number) => { p: [nu
   }
   for (let i = 0; i < rows - 1; i++) {
     for (let j = 0; j < cols - 1; j++) {
-      const a = i * cols + j, b = a + 1, c = a + cols, d = c + 1;
+      const a = i * cols + j,
+        b = a + 1,
+        c = a + cols,
+        d = c + 1;
       if (flip) indices.push(a, c, b, b, c, d);
       else indices.push(a, b, c, b, d, c);
     }
@@ -69,7 +85,8 @@ function grid(rows: number, cols: number, at: (i: number, j: number) => { p: [nu
 function lathe(profile: ProfilePoint[], vRange?: [number, number]): MeshData {
   const s: number[] = [0];
   for (let i = 1; i < profile.length; i++) {
-    const a = profile[i - 1]!, b = profile[i]!;
+    const a = profile[i - 1]!,
+      b = profile[i]!;
     s.push(s[i - 1]! + Math.hypot(b.r - a.r, b.y - a.y));
   }
   const total = s[s.length - 1]! || 1;
@@ -84,7 +101,8 @@ function lathe(profile: ProfilePoint[], vRange?: [number, number]): MeshData {
 
 function arcLength(profile: ProfilePoint[]): number {
   let s = 0;
-  for (let i = 1; i < profile.length; i++) s += Math.hypot(profile[i]!.r - profile[i - 1]!.r, profile[i]!.y - profile[i - 1]!.y);
+  for (let i = 1; i < profile.length; i++)
+    s += Math.hypot(profile[i]!.r - profile[i - 1]!.r, profile[i]!.y - profile[i - 1]!.y);
   return s;
 }
 
@@ -95,9 +113,27 @@ function part(id: string, name: string, role: SurfacePartRole, mesh: MeshData): 
 /** Label artboard split into front (middle half) and two back quarters for artwork anchoring. */
 function wrapPanels(width: number, height: number): PanelDef[] {
   return [
-    { id: "back_left", name: "Back (left)", role: "label", polygon: rect(0, 0, width / 4, height), printable: true },
-    { id: "front", name: "Front", role: "label", polygon: rect(width / 4, 0, width / 2, height), printable: true },
-    { id: "back_right", name: "Back (right)", role: "label", polygon: rect((width * 3) / 4, 0, width / 4, height), printable: true },
+    {
+      id: "back_left",
+      name: "Back (left)",
+      role: "label",
+      polygon: rect(0, 0, width / 4, height),
+      printable: true,
+    },
+    {
+      id: "front",
+      name: "Front",
+      role: "label",
+      polygon: rect(width / 4, 0, width / 2, height),
+      printable: true,
+    },
+    {
+      id: "back_right",
+      name: "Back (right)",
+      role: "label",
+      polygon: rect((width * 3) / 4, 0, width / 4, height),
+      printable: true,
+    },
   ];
 }
 
@@ -119,13 +155,24 @@ export const can: StructureDef = {
     const bodyStart = 10;
     const bodyEnd = H - 16;
     const bottom: ProfilePoint[] = [
-      { r: 0, y: 4 }, { r: r * 0.55, y: 3 }, { r: r * 0.8, y: 0 }, { r: r * 0.92, y: 1.5 }, { r: r * 0.99, y: 6 }, { r, y: bodyStart },
+      { r: 0, y: 4 },
+      { r: r * 0.55, y: 3 },
+      { r: r * 0.8, y: 0 },
+      { r: r * 0.92, y: 1.5 },
+      { r: r * 0.99, y: 6 },
+      { r, y: bodyStart },
     ];
-    const body: ProfilePoint[] = [{ r, y: bodyStart }, { r, y: bodyEnd }];
+    const body: ProfilePoint[] = [
+      { r, y: bodyStart },
+      { r, y: bodyEnd },
+    ];
     const top: ProfilePoint[] = [
       { r, y: bodyEnd },
       ...bez(6, (t) => ({ r: r - r * 0.12 * smoothstep(t), y: bodyEnd + 12 * t })),
-      { r: r * 0.9, y: H - 1 }, { r: r * 0.86, y: H }, { r: r * 0.83, y: H - 2 }, { r: 0, y: H - 2 },
+      { r: r * 0.9, y: H - 1 },
+      { r: r * 0.86, y: H },
+      { r: r * 0.83, y: H - 2 },
+      { r: 0, y: H - 2 },
     ];
     const width = 2 * Math.PI * r;
     const height = bodyEnd - bodyStart;
@@ -150,7 +197,15 @@ export const bottle: StructureDef = {
   params: {
     D: { label: "Diameter", min: 30, max: 140, default: 70, step: 1, unit: "mm", group: "size" },
     H: { label: "Height", min: 80, max: 400, default: 220, step: 1, unit: "mm", group: "size" },
-    N: { label: "Neck diameter", min: 15, max: 60, default: 28, step: 1, unit: "mm", group: "advanced" },
+    N: {
+      label: "Neck diameter",
+      min: 15,
+      max: 60,
+      default: 28,
+      step: 1,
+      unit: "mm",
+      group: "advanced",
+    },
   },
   build(p) {
     const r = p.D! / 2;
@@ -162,18 +217,31 @@ export const bottle: StructureDef = {
     const neckStart = H * 0.82;
     const capStart = H * 0.88;
     const lower: ProfilePoint[] = [
-      { r: 0, y: 1.5 }, { r: r * 0.85, y: 0 }, ...bez(4, (t) => ({ r: r * (0.85 + 0.15 * Math.sin((t * Math.PI) / 2)), y: 6 * t })),
+      { r: 0, y: 1.5 },
+      { r: r * 0.85, y: 0 },
+      ...bez(4, (t) => ({ r: r * (0.85 + 0.15 * Math.sin((t * Math.PI) / 2)), y: 6 * t })),
       { r, y: labelStart },
     ];
-    const label: ProfilePoint[] = [{ r, y: labelStart }, { r, y: labelEnd }];
+    const label: ProfilePoint[] = [
+      { r, y: labelStart },
+      { r, y: labelEnd },
+    ];
     const upper: ProfilePoint[] = [
-      { r, y: labelEnd }, { r, y: shoulder },
-      ...bez(10, (t) => ({ r: rn + (r - rn) * (1 - smoothstep(t)), y: shoulder + (neckStart - shoulder) * t })),
+      { r, y: labelEnd },
+      { r, y: shoulder },
+      ...bez(10, (t) => ({
+        r: rn + (r - rn) * (1 - smoothstep(t)),
+        y: shoulder + (neckStart - shoulder) * t,
+      })),
       { r: rn, y: capStart + 2 },
     ];
     const capR = rn * 1.18;
     const cap: ProfilePoint[] = [
-      { r: 0, y: capStart }, { r: capR, y: capStart }, { r: capR, y: H - 1.5 }, { r: capR - 1.5, y: H }, { r: 0, y: H },
+      { r: 0, y: capStart },
+      { r: capR, y: capStart },
+      { r: capR, y: H - 1.5 },
+      { r: capR - 1.5, y: H },
+      { r: 0, y: H },
     ];
     const width = 2 * Math.PI * r;
     const height = labelEnd - labelStart;
@@ -207,13 +275,26 @@ export const jar: StructureDef = {
     const labelStart = H * 0.12;
     const labelEnd = H * 0.72;
     const lower: ProfilePoint[] = [
-      { r: 0, y: 1 }, { r: r * 0.85, y: 0 }, ...bez(5, (t) => ({ r: r * (0.85 + 0.15 * Math.sin((t * Math.PI) / 2)), y: labelStart * t })),
+      { r: 0, y: 1 },
+      { r: r * 0.85, y: 0 },
+      ...bez(5, (t) => ({ r: r * (0.85 + 0.15 * Math.sin((t * Math.PI) / 2)), y: labelStart * t })),
     ];
-    const label: ProfilePoint[] = [{ r, y: labelStart }, { r, y: labelEnd }];
-    const upper: ProfilePoint[] = [{ r, y: labelEnd }, { r, y: bodyTop - 3 }, { r: r * 0.96, y: bodyTop }];
+    const label: ProfilePoint[] = [
+      { r, y: labelStart },
+      { r, y: labelEnd },
+    ];
+    const upper: ProfilePoint[] = [
+      { r, y: labelEnd },
+      { r, y: bodyTop - 3 },
+      { r: r * 0.96, y: bodyTop },
+    ];
     const lidR = r * 1.01;
     const lid: ProfilePoint[] = [
-      { r: 0, y: bodyTop - 1 }, { r: lidR, y: bodyTop - 1 }, { r: lidR, y: H - 2 }, { r: lidR - 2, y: H }, { r: 0, y: H },
+      { r: 0, y: bodyTop - 1 },
+      { r: lidR, y: bodyTop - 1 },
+      { r: lidR, y: H - 2 },
+      { r: lidR - 2, y: H },
+      { r: 0, y: H },
     ];
     const width = 2 * Math.PI * r;
     const height = labelEnd - labelStart;
@@ -254,11 +335,22 @@ export const tube: StructureDef = {
       const e = smoothstep(Math.min(1, s * 1.08));
       const xs = 1 + (Math.PI / 2 - 1) * e;
       const zs = Math.max(1 - e, 0.015);
-      return { p: [r * xs * Math.sin(theta), bodyStart + bodyLen * s, r * zs * Math.cos(theta)], uv: [u, s] };
+      return {
+        p: [r * xs * Math.sin(theta), bodyStart + bodyLen * s, r * zs * Math.cos(theta)],
+        uv: [u, s],
+      };
     });
     const capR = r * 0.55;
-    const shoulder: ProfilePoint[] = [{ r: capR, y: capH }, { r, y: bodyStart }];
-    const cap: ProfilePoint[] = [{ r: 0, y: 0 }, { r: capR * 1.05, y: 0 }, { r: capR * 1.05, y: capH - 1 }, { r: capR, y: capH }];
+    const shoulder: ProfilePoint[] = [
+      { r: capR, y: capH },
+      { r, y: bodyStart },
+    ];
+    const cap: ProfilePoint[] = [
+      { r: 0, y: 0 },
+      { r: capR * 1.05, y: 0 },
+      { r: capR * 1.05, y: capH - 1 },
+      { r: capR, y: capH },
+    ];
     const width = 2 * Math.PI * r;
     return {
       kind: "surface",
@@ -284,13 +376,19 @@ export const standUpPouch: StructureDef = {
     G: { label: "Gusset", min: 20, max: 160, default: 70, step: 1, unit: "mm", group: "size" },
   },
   build(p) {
-    const W = p.W!, H = p.H!, G = Math.min(p.G!, W * 0.8);
+    const W = p.W!,
+      H = p.H!,
+      G = Math.min(p.G!, W * 0.8);
     const seal = Math.min(25, H * 0.12);
-    const nx = 48, ny = 64;
+    const nx = 48,
+      ny = 64;
     const bulge = (x: number, y: number) => {
       const across = Math.sqrt(Math.max(0, Math.cos((Math.PI * x) / W)));
       const yy = y / (H - seal);
-      const along = y >= H - seal ? 0 : (1 - smoothstep(yy) * 0.75) * (1 - smoothstep((y - (H - seal - 20)) / 20));
+      const along =
+        y >= H - seal
+          ? 0
+          : (1 - smoothstep(yy) * 0.75) * (1 - smoothstep((y - (H - seal - 20)) / 20));
       return (G / 2) * across * Math.max(0, along);
     };
     const face = (side: 1 | -1) =>

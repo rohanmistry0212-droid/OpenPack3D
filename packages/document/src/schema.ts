@@ -2,7 +2,16 @@ import { z } from "zod";
 
 export const SCHEMA_VERSION = 1;
 
-export const FinishSchema = z.enum(["none", "foil-gold", "foil-silver", "foil-rose", "foil-holo", "spot-uv", "emboss", "deboss"]);
+export const FinishSchema = z.enum([
+  "none",
+  "foil-gold",
+  "foil-silver",
+  "foil-rose",
+  "foil-holo",
+  "spot-uv",
+  "emboss",
+  "deboss",
+]);
 export type Finish = z.infer<typeof FinishSchema>;
 
 export const FitSchema = z.enum(["scale", "stretch", "fixed"]);
@@ -48,7 +57,10 @@ export const ImageLayerSchema = LayerBase.extend({
   naturalWidth: z.number().positive(),
   naturalHeight: z.number().positive(),
   /** Normalised source crop (0..1). */
-  crop: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }).nullable().default(null),
+  crop: z
+    .object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })
+    .nullable()
+    .default(null),
   /** Original source file name and format, for preflight messages. */
   sourceName: z.string().optional(),
 });

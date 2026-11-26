@@ -13,18 +13,58 @@ import {
 } from "../src";
 
 const text = (x: number, y: number): TextLayer => ({
-  id: "t1", type: "text", name: "Title", visible: true, locked: false, x, y, width: 40, height: 10, rotation: 0,
-  opacity: 1, flipX: false, flipY: false, anchor: null, sheetAnchored: false, fit: "scale", finish: "none",
-  text: "JACY", fontFamily: "Inter", fontSize: 10, fontWeight: 700, fontStyle: "normal", fill: "#000", align: "center",
-  lineHeight: 1.2, letterSpacing: 0,
+  id: "t1",
+  type: "text",
+  name: "Title",
+  visible: true,
+  locked: false,
+  x,
+  y,
+  width: 40,
+  height: 10,
+  rotation: 0,
+  opacity: 1,
+  flipX: false,
+  flipY: false,
+  anchor: null,
+  sheetAnchored: false,
+  fit: "scale",
+  finish: "none",
+  text: "JACY",
+  fontFamily: "Inter",
+  fontSize: 10,
+  fontWeight: 700,
+  fontStyle: "normal",
+  fill: "#000",
+  align: "center",
+  lineHeight: 1.2,
+  letterSpacing: 0,
 });
 
 const image = (build: ReturnType<typeof buildStructure>, px = 4000): ImageLayer =>
   fitToSheet(
     {
-      id: "img", type: "image", name: "Artwork", visible: true, locked: false, x: 0, y: 0, width: 10, height: 10,
-      rotation: 0, opacity: 1, flipX: false, flipY: false, anchor: null, sheetAnchored: false, fit: "scale",
-      finish: "none", src: "data:", naturalWidth: px, naturalHeight: px, crop: null,
+      id: "img",
+      type: "image",
+      name: "Artwork",
+      visible: true,
+      locked: false,
+      x: 0,
+      y: 0,
+      width: 10,
+      height: 10,
+      rotation: 0,
+      opacity: 1,
+      flipX: false,
+      flipY: false,
+      anchor: null,
+      sheetAnchored: false,
+      fit: "scale",
+      finish: "none",
+      src: "data:",
+      naturalWidth: px,
+      naturalHeight: px,
+      crop: null,
     },
     build,
   );
@@ -44,7 +84,11 @@ describe("document", () => {
     const front = polygonBounds(build.panels.find((p) => p.id === "front")!.polygon);
     let doc = createDocument("reverse-tuck-end");
     const t = text(front.x + front.width / 2, front.y + front.height / 2);
-    doc = { ...doc, structure: { id: "reverse-tuck-end", params: build.params }, outside: { background: null, layers: [{ ...t, anchor: computeAnchor(t, build) }] } };
+    doc = {
+      ...doc,
+      structure: { id: "reverse-tuck-end", params: build.params },
+      outside: { background: null, layers: [{ ...t, anchor: computeAnchor(t, build) }] },
+    };
     expect(doc.outside.layers[0]!.anchor!.panelId).toBe("front");
 
     const { doc: resized, build: nb } = resizeDocument(doc, { L: 100 });
@@ -66,7 +110,11 @@ describe("document", () => {
       expect(s.crop!.x + s.crop!.w).toBeLessThanOrEqual(1 + 1e-9);
     }
     let doc = createDocument("reverse-tuck-end");
-    doc = { ...doc, structure: { id: doc.structure.id, params: build.params }, outside: { background: null, layers: slices } };
+    doc = {
+      ...doc,
+      structure: { id: doc.structure.id, params: build.params },
+      outside: { background: null, layers: slices },
+    };
     const { doc: resized, build: nb } = resizeDocument(doc, { L: 100 });
     const frontSlice = resized.outside.layers.find((l) => l.anchor?.panelId === "front")!;
     const nf = polygonBounds(nb.panels.find((p) => p.id === "front")!.polygon);
@@ -80,7 +128,13 @@ describe("document", () => {
     const low = image(build, 300);
     const small = { ...text(50, 50), fontSize: 1 };
     let doc = createDocument("reverse-tuck-end");
-    doc = { ...doc, outside: { background: null, layers: [low, { ...small, anchor: computeAnchor(small, build) }] } };
+    doc = {
+      ...doc,
+      outside: {
+        background: null,
+        layers: [low, { ...small, anchor: computeAnchor(small, build) }],
+      },
+    };
     const codes = preflight(doc, build).map((i) => i.code);
     expect(codes).toContain("low-resolution");
     expect(codes).toContain("small-text");

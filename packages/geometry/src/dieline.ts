@@ -50,7 +50,9 @@ export function subtractCollinear(a: Vec2, b: Vec2, holes: Segment[]): Segment[]
 
 /** Derives cut and crease lines from panel polygons and their hinges. */
 export function computeDieline(panels: PanelDef[]): Dieline {
-  const creases: Segment[] = panels.filter((p) => p.hinge).map((p) => ({ a: p.hinge!.a, b: p.hinge!.b }));
+  const creases: Segment[] = panels
+    .filter((p) => p.hinge)
+    .map((p) => ({ a: p.hinge!.a, b: p.hinge!.b }));
   const cuts: Segment[] = [];
   for (const panel of panels) {
     const poly = panel.polygon;
@@ -69,8 +71,15 @@ export function computeDieline(panels: PanelDef[]): Dieline {
 }
 
 export function translateDieline(d: Dieline, dx: number, dy: number): Dieline {
-  const mv = (s: Segment): Segment => ({ a: { x: s.a.x + dx, y: s.a.y + dy }, b: { x: s.b.x + dx, y: s.b.y + dy } });
-  return { cuts: d.cuts.map(mv), creases: d.creases.map(mv), bounds: { ...d.bounds, x: d.bounds.x + dx, y: d.bounds.y + dy } };
+  const mv = (s: Segment): Segment => ({
+    a: { x: s.a.x + dx, y: s.a.y + dy },
+    b: { x: s.b.x + dx, y: s.b.y + dy },
+  });
+  return {
+    cuts: d.cuts.map(mv),
+    creases: d.creases.map(mv),
+    bounds: { ...d.bounds, x: d.bounds.x + dx, y: d.bounds.y + dy },
+  };
 }
 
 const f = (n: number) => Number(n.toFixed(3));
@@ -89,7 +98,8 @@ export function dielineToSvg(d: Dieline, artboard: Artboard, opts: DielineSvgOpt
   const cut = opts.cutColor ?? "#e6007e";
   const crease = opts.creaseColor ?? "#00a0e9";
   const sw = opts.strokeWidth ?? 0.25;
-  const lines = (segs: Segment[]) => segs.map((s) => `M${f(s.a.x)} ${f(s.a.y)}L${f(s.b.x)} ${f(s.b.y)}`).join("");
+  const lines = (segs: Segment[]) =>
+    segs.map((s) => `M${f(s.a.x)} ${f(s.a.y)}L${f(s.b.x)} ${f(s.b.y)}`).join("");
   const b = d.bounds;
   const parts: string[] = [
     `<?xml version="1.0" encoding="UTF-8"?>`,
@@ -105,7 +115,9 @@ export function dielineToSvg(d: Dieline, artboard: Artboard, opts: DielineSvgOpt
       `<g id="Bleed"><rect x="${f(b.x - artboard.bleed)}" y="${f(b.y - artboard.bleed)}" width="${f(b.width + artboard.bleed * 2)}" height="${f(b.height + artboard.bleed * 2)}" fill="none" stroke="#999" stroke-width="${sw}" stroke-dasharray="1 1"/></g>`,
     );
   }
-  parts.push(`<g id="CutContour"><path d="${lines(d.cuts)}" fill="none" stroke="${cut}" stroke-width="${sw}"/></g>`);
+  parts.push(
+    `<g id="CutContour"><path d="${lines(d.cuts)}" fill="none" stroke="${cut}" stroke-width="${sw}"/></g>`,
+  );
   parts.push(
     `<g id="Crease"><path d="${lines(d.creases)}" fill="none" stroke="${crease}" stroke-width="${sw}" stroke-dasharray="2 1"/></g>`,
   );
@@ -120,21 +132,41 @@ export function dielineToSvg(d: Dieline, artboard: Artboard, opts: DielineSvgOpt
 export function dielineToDxf(d: Dieline, artboard: Artboard): string {
   const out: string[] = [];
   const g = (code: number, value: string | number) => out.push(String(code), String(value));
-  g(0, "SECTION"); g(2, "HEADER");
-  g(9, "$ACADVER"); g(1, "AC1009");
-  g(9, "$INSUNITS"); g(70, 4); // millimetres
+  g(0, "SECTION");
+  g(2, "HEADER");
+  g(9, "$ACADVER");
+  g(1, "AC1009");
+  g(9, "$INSUNITS");
+  g(70, 4); // millimetres
   g(0, "ENDSEC");
-  g(0, "SECTION"); g(2, "TABLES");
-  g(0, "TABLE"); g(2, "LAYER"); g(70, 2);
-  g(0, "LAYER"); g(2, "CUT"); g(70, 0); g(62, 1); g(6, "CONTINUOUS");
-  g(0, "LAYER"); g(2, "CREASE"); g(70, 0); g(62, 5); g(6, "CONTINUOUS");
+  g(0, "SECTION");
+  g(2, "TABLES");
+  g(0, "TABLE");
+  g(2, "LAYER");
+  g(70, 2);
+  g(0, "LAYER");
+  g(2, "CUT");
+  g(70, 0);
+  g(62, 1);
+  g(6, "CONTINUOUS");
+  g(0, "LAYER");
+  g(2, "CREASE");
+  g(70, 0);
+  g(62, 5);
+  g(6, "CONTINUOUS");
   g(0, "ENDTAB");
   g(0, "ENDSEC");
-  g(0, "SECTION"); g(2, "ENTITIES");
+  g(0, "SECTION");
+  g(2, "ENTITIES");
   const line = (s: Segment, layer: string) => {
-    g(0, "LINE"); g(8, layer);
-    g(10, f(s.a.x)); g(20, f(artboard.height - s.a.y)); g(30, 0);
-    g(11, f(s.b.x)); g(21, f(artboard.height - s.b.y)); g(31, 0);
+    g(0, "LINE");
+    g(8, layer);
+    g(10, f(s.a.x));
+    g(20, f(artboard.height - s.a.y));
+    g(30, 0);
+    g(11, f(s.b.x));
+    g(21, f(artboard.height - s.b.y));
+    g(31, 0);
   };
   d.cuts.forEach((s) => line(s, "CUT"));
   d.creases.forEach((s) => line(s, "CREASE"));

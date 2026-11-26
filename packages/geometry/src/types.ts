@@ -43,18 +43,11 @@ export interface ParamSpec {
 
 export type Params = Record<string, number>;
 
-export type StructureCategory = "box" | "tray" | "sleeve" | "can" | "bottle" | "jar" | "tube" | "pouch";
+export type StructureCategory =
+  "box" | "tray" | "sleeve" | "can" | "bottle" | "jar" | "tube" | "pouch";
 
 export type PanelRole =
-  | "face"
-  | "lid"
-  | "tuck"
-  | "dust"
-  | "glue"
-  | "base"
-  | "wall"
-  | "flap"
-  | "label";
+  "face" | "lid" | "tuck" | "dust" | "glue" | "base" | "wall" | "flap" | "label";
 
 export interface Hinge {
   /** Hinge segment endpoints in artboard space. */
@@ -155,6 +148,9 @@ export interface StructureDef {
   reference?: string;
   params: Record<string, ParamSpec>;
   /** Builds geometry in raw dieline coordinates (any origin). Normalised by the registry. */
-  build(params: Params): Omit<FoldingBuild, "dieline" | "artboard" | "structureId" | "params"> |
-    Omit<SurfaceBuild, "dieline" | "structureId" | "params">;
+  build(
+    params: Params,
+  ):
+    | Omit<FoldingBuild, "dieline" | "artboard" | "structureId" | "params">
+    | Omit<SurfaceBuild, "dieline" | "structureId" | "params">;
 }

@@ -59,10 +59,22 @@ export function rotationAxis(axis: Vec3, angle: number): Mat4 {
   const s = Math.sin(angle);
   const t = 1 - c;
   return [
-    t * x * x + c, t * x * y + s * z, t * x * z - s * y, 0,
-    t * x * y - s * z, t * y * y + c, t * y * z + s * x, 0,
-    t * x * z + s * y, t * y * z - s * x, t * z * z + c, 0,
-    0, 0, 0, 1,
+    t * x * x + c,
+    t * x * y + s * z,
+    t * x * z - s * y,
+    0,
+    t * x * y - s * z,
+    t * y * y + c,
+    t * y * z + s * x,
+    0,
+    t * x * z + s * y,
+    t * y * z - s * x,
+    t * z * z + c,
+    0,
+    0,
+    0,
+    0,
+    1,
   ];
 }
 
@@ -85,14 +97,21 @@ export function transformPoint(m: Mat4, p: Vec3): Vec3 {
 
 export function transformDir(m: Mat4, p: Vec3): Vec3 {
   const [x, y, z] = p;
-  return [m[0]! * x + m[4]! * y + m[8]! * z, m[1]! * x + m[5]! * y + m[9]! * z, m[2]! * x + m[6]! * y + m[10]! * z];
+  return [
+    m[0]! * x + m[4]! * y + m[8]! * z,
+    m[1]! * x + m[5]! * y + m[9]! * z,
+    m[2]! * x + m[6]! * y + m[10]! * z,
+  ];
 }
 
 // ---------- 2D ----------
 export const v2 = (x: number, y: number): Vec2 => ({ x, y });
 
 export function polygonBounds(poly: Vec2[]): Rect {
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity;
   for (const p of poly) {
     if (p.x < minX) minX = p.x;
     if (p.y < minY) minY = p.y;
@@ -129,7 +148,8 @@ export function polygonCentroid(poly: Vec2[]): Vec2 {
     const n = poly.length;
     return { x: poly.reduce((s, p) => s + p.x, 0) / n, y: poly.reduce((s, p) => s + p.y, 0) / n };
   }
-  let cx = 0, cy = 0;
+  let cx = 0,
+    cy = 0;
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i]!;
     const b = poly[(i + 1) % poly.length]!;
@@ -145,13 +165,21 @@ export function pointInPolygon(p: Vec2, poly: Vec2[]): boolean {
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const a = poly[i]!;
     const b = poly[j]!;
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x)
+      inside = !inside;
   }
   return inside;
 }
 
 /** Quarter/partial arc as a polyline (excluding the start point). */
-export function arcPoints(cx: number, cy: number, r: number, a0: number, a1: number, segments = 8): Vec2[] {
+export function arcPoints(
+  cx: number,
+  cy: number,
+  r: number,
+  a0: number,
+  a1: number,
+  segments = 8,
+): Vec2[] {
   const pts: Vec2[] = [];
   for (let i = 1; i <= segments; i++) {
     const a = a0 + ((a1 - a0) * i) / segments;

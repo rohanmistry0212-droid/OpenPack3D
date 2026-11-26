@@ -24,9 +24,14 @@ const surfaces = structures.filter((s) => buildStructure(s.id).kind === "surface
 
 function properCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
   const o = (p: Vec2, q: Vec2, r: Vec2) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
-  const d1 = o(a, b, c), d2 = o(a, b, d), d3 = o(c, d, a), d4 = o(c, d, b);
+  const d1 = o(a, b, c),
+    d2 = o(a, b, d),
+    d3 = o(c, d, a),
+    d4 = o(c, d, b);
   const e = 1e-7;
-  return ((d1 > e && d2 < -e) || (d1 < -e && d2 > e)) && ((d3 > e && d4 < -e) || (d3 < -e && d4 > e));
+  return (
+    ((d1 > e && d2 < -e) || (d1 < -e && d2 > e)) && ((d3 > e && d4 < -e) || (d3 < -e && d4 > e))
+  );
 }
 
 function polygonsOverlap(p: Vec2[], q: Vec2[]): boolean {
@@ -66,7 +71,10 @@ describe.each(folding.map((s) => [s.id]))("folding structure %s", (id) => {
         const b = buildStructure(id, { L, W, H }) as FoldingBuild;
         for (let i = 0; i < b.panels.length; i++) {
           for (let j = i + 1; j < b.panels.length; j++) {
-            expect(polygonsOverlap(b.panels[i]!.polygon, b.panels[j]!.polygon), `${b.panels[i]!.id} × ${b.panels[j]!.id}`).toBe(false);
+            expect(
+              polygonsOverlap(b.panels[i]!.polygon, b.panels[j]!.polygon),
+              `${b.panels[i]!.id} × ${b.panels[j]!.id}`,
+            ).toBe(false);
           }
           for (const p of b.panels[i]!.polygon) {
             expect(p.x).toBeGreaterThanOrEqual(0);
@@ -137,7 +145,10 @@ describe("reverse tuck end box geometry", () => {
   it("places panels on the correct faces when closed", () => {
     const b = buildStructure("reverse-tuck-end", { L: 100, W: 60, H: 160 }) as FoldingBuild;
     const s = foldState(b, 1);
-    const at = (id: string) => b.panels.find((p) => p.id === id)!.polygon.map((p) => transformPoint(s.matrices.get(id)!, toFlat(p)));
+    const at = (id: string) =>
+      b.panels
+        .find((p) => p.id === id)!
+        .polygon.map((p) => transformPoint(s.matrices.get(id)!, toFlat(p)));
     for (const q of at("front")) expect(q[2]).toBeCloseTo(s.max[2], 4);
     for (const q of at("back")) expect(q[2]).toBeCloseTo(s.min[2], 4);
     for (const q of at("right")) expect(q[0]).toBeCloseTo(s.max[0], 4);
@@ -163,23 +174,34 @@ describe.each(surfaces.map((s) => [s.id]))("surface structure %s", (id) => {
     const def = getStructure(id);
     const keys = Object.keys(def.params);
     fc.assert(
-      fc.property(fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { minLength: keys.length, maxLength: keys.length }), (ts) => {
-        const params = Object.fromEntries(keys.map((k, i) => [k, def.params[k]!.min + (def.params[k]!.max - def.params[k]!.min) * ts[i]!]));
-        const b = buildStructure(id, params);
-        if (b.kind !== "surface") throw new Error("expected surface");
-        expect(b.artboard.width).toBeGreaterThan(0);
-        expect(b.artboard.height).toBeGreaterThan(0);
-        for (const part of b.parts) {
-          for (const v of part.mesh.positions) expect(Number.isFinite(v)).toBe(true);
-          for (const v of part.mesh.normals) expect(Number.isFinite(v)).toBe(true);
-          if (part.role === "print") {
-            for (const v of part.mesh.uvs) {
-              expect(v).toBeGreaterThanOrEqual(-1e-6);
-              expect(v).toBeLessThanOrEqual(1 + 1e-6);
+      fc.property(
+        fc.array(fc.double({ min: 0, max: 1, noNaN: true }), {
+          minLength: keys.length,
+          maxLength: keys.length,
+        }),
+        (ts) => {
+          const params = Object.fromEntries(
+            keys.map((k, i) => [
+              k,
+              def.params[k]!.min + (def.params[k]!.max - def.params[k]!.min) * ts[i]!,
+            ]),
+          );
+          const b = buildStructure(id, params);
+          if (b.kind !== "surface") throw new Error("expected surface");
+          expect(b.artboard.width).toBeGreaterThan(0);
+          expect(b.artboard.height).toBeGreaterThan(0);
+          for (const part of b.parts) {
+            for (const v of part.mesh.positions) expect(Number.isFinite(v)).toBe(true);
+            for (const v of part.mesh.normals) expect(Number.isFinite(v)).toBe(true);
+            if (part.role === "print") {
+              for (const v of part.mesh.uvs) {
+                expect(v).toBeGreaterThanOrEqual(-1e-6);
+                expect(v).toBeLessThanOrEqual(1 + 1e-6);
+              }
             }
           }
-        }
-      }),
+        },
+      ),
       { numRuns: 25 },
     );
   });

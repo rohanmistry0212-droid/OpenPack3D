@@ -2,7 +2,14 @@ import { computeDieline, translateDieline } from "./dieline";
 import { clamp, pointInPolygon, polygonBounds } from "./math";
 import { reverseTuckEnd, sleeve, straightTuckEnd, tray } from "./structures/boxes";
 import { bottle, can, jar, standUpPouch, tube } from "./structures/surfaces";
-import type { FoldingBuild, PanelDef, Params, StructureBuild, StructureDef, SurfaceBuild } from "./types";
+import type {
+  FoldingBuild,
+  PanelDef,
+  Params,
+  StructureBuild,
+  StructureDef,
+  SurfaceBuild,
+} from "./types";
 
 export * from "./types";
 export * from "./math";
@@ -49,7 +56,11 @@ function shiftPanel(p: PanelDef, dx: number, dy: number): PanelDef {
     ...p,
     polygon: p.polygon.map((q) => ({ x: q.x + dx, y: q.y + dy })),
     hinge: p.hinge
-      ? { ...p.hinge, a: { x: p.hinge.a.x + dx, y: p.hinge.a.y + dy }, b: { x: p.hinge.b.x + dx, y: p.hinge.b.y + dy } }
+      ? {
+          ...p.hinge,
+          a: { x: p.hinge.a.x + dx, y: p.hinge.a.y + dy },
+          b: { x: p.hinge.b.x + dx, y: p.hinge.b.y + dy },
+        }
       : undefined,
   };
 }
@@ -92,9 +103,39 @@ export function buildStructure(id: string, params: Partial<Params> = {}): Struct
   return build;
 }
 
+/**
+ * 2D view of the sheet as seen from the INSIDE (mirrored horizontally). Inside artwork is
+ * authored in this space so text reads correctly when the pack is opened. Only use the result
+ * for 2D work (editor, anchoring, preflight) – not for folding.
+ */
+export function insideView<T extends StructureBuild>(build: T): T {
+  const W = build.artboard.width;
+  const m = (p: { x: number; y: number }) => ({ x: W - p.x, y: p.y });
+  const b = build.dieline.bounds;
+  return {
+    ...build,
+    panels: build.panels.map((p) => ({
+      ...p,
+      polygon: p.polygon.map(m).reverse(),
+      hinge: p.hinge ? { ...p.hinge, a: m(p.hinge.a), b: m(p.hinge.b) } : undefined,
+    })),
+    dieline: {
+      cuts: build.dieline.cuts.map((s) => ({ a: m(s.a), b: m(s.b) })),
+      creases: build.dieline.creases.map((s) => ({ a: m(s.a), b: m(s.b) })),
+      bounds: { ...b, x: W - b.x - b.width },
+    },
+  };
+}
+
 /** Panel lookup helpers used for artwork anchoring and preflight. */
 export function panelBounds(build: StructureBuild) {
-  return build.panels.map((p) => ({ id: p.id, name: p.name, role: p.role, printable: p.printable !== false, rect: polygonBounds(p.polygon) }));
+  return build.panels.map((p) => ({
+    id: p.id,
+    name: p.name,
+    role: p.role,
+    printable: p.printable !== false,
+    rect: polygonBounds(p.polygon),
+  }));
 }
 
 export function panelAt(build: StructureBuild, x: number, y: number): PanelDef | undefined {

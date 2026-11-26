@@ -1,6 +1,7 @@
 import {
   buildStructure,
   getStructure,
+  insideView,
   panelAt,
   polygonBounds,
   resolveParams,
@@ -42,7 +43,9 @@ export function createDocument(structureId: string, name?: string): ProjectDocum
 export function parseDocument(input: unknown): ProjectDocument {
   const raw = (input ?? {}) as { schemaVersion?: number };
   if (raw.schemaVersion !== undefined && raw.schemaVersion > SCHEMA_VERSION) {
-    throw new Error(`Document schema v${raw.schemaVersion} is newer than this app (v${SCHEMA_VERSION}). Please update.`);
+    throw new Error(
+      `Document schema v${raw.schemaVersion} is newer than this app (v${SCHEMA_VERSION}). Please update.`,
+    );
   }
   // Future migrations go here: if (raw.schemaVersion === 1) raw = migrate1to2(raw) …
   return ProjectDocumentSchema.parse(input);
@@ -115,7 +118,7 @@ export function reflowDocument(doc: ProjectDocument, build: StructureBuild): Pro
     ...doc,
     structure: { id: build.structureId, params: build.params },
     outside: reflowSurface(doc.outside, build),
-    inside: reflowSurface(doc.inside, build),
+    inside: reflowSurface(doc.inside, insideView(build)),
   };
 }
 
@@ -127,16 +130,51 @@ export function resizeDocument(doc: ProjectDocument, params: Record<string, numb
 
 const onSegment = (r: Rect, side: "top" | "bottom" | "left" | "right", creases: Segment[]) => {
   const tol = 0.01;
-  const x0 = r.x, x1 = r.x + r.width, y0 = r.y, y1 = r.y + r.height;
+  const x0 = r.x,
+    x1 = r.x + r.width,
+    y0 = r.y,
+    y1 = r.y + r.height;
   return creases.some((c) => {
     if (side === "top" || side === "bottom") {
       const y = side === "top" ? y0 : y1;
-      return Math.abs(c.a.y - y) < tol && Math.abs(c.b.y - y) < tol && Math.max(c.a.x, c.b.x) > x0 + tol && Math.min(c.a.x, c.b.x) < x1 - tol;
+      return (
+        Math.abs(c.a.y - y) < tol &&
+        Math.abs(c.b.y - y) < tol &&
+        Math.max(c.a.x, c.b.x) > x0 + tol &&
+        Math.min(c.a.x, c.b.x) < x1 - tol
+      );
     }
     const x = side === "left" ? x0 : x1;
-    return Math.abs(c.a.x - x) < tol && Math.abs(c.b.x - x) < tol && Math.max(c.a.y, c.b.y) > y0 + tol && Math.min(c.a.y, c.b.y) < y1 - tol;
+    return (
+      Math.abs(c.a.x - x) < tol &&
+      Math.abs(c.b.x - x) < tol &&
+      Math.max(c.a.y, c.b.y) > y0 + tol &&
+      Math.min(c.a.y, c.b.y) < y1 - tol
+    );
   });
 };
+
+/**
+ * The printable rectangle of a panel: its bounds, extended by the bleed on free (cut) edges
+ * only. Hinge edges stop exactly on the fold so colour never spills onto the neighbour panel.
+ */
+export function panelPrintRect(build: StructureBuild, panelId: string): Rect | undefined {
+  const panel = build.panels.find((p) => p.id === panelId);
+  if (!panel) return undefined;
+  const pr = polygonBounds(panel.polygon);
+  const bleed = build.artboard.bleed;
+  const c = build.dieline.creases;
+  const top = onSegment(pr, "top", c) ? 0 : bleed;
+  const bottom = onSegment(pr, "bottom", c) ? 0 : bleed;
+  const left = onSegment(pr, "left", c) ? 0 : bleed;
+  const right = onSegment(pr, "right", c) ? 0 : bleed;
+  return {
+    x: pr.x - left,
+    y: pr.y - top,
+    width: pr.width + left + right,
+    height: pr.height + top + bottom,
+  };
+}
 
 /**
  * Splits an un-rotated full-sheet image (typically an uploaded print-ready dieline artwork)
@@ -145,7 +183,8 @@ const onSegment = (r: Rect, side: "top" | "bottom" | "left" | "right", creases: 
  * Free (cut) edges get bleed; hinge edges are cut exactly on the fold.
  */
 export function splitImageIntoPanels(layer: ImageLayer, build: StructureBuild): ImageLayer[] {
-  if (Math.abs(layer.rotation % 360) > 0.01) throw new Error("Only un-rotated images can be split into panels.");
+  if (Math.abs(layer.rotation % 360) > 0.01)
+    throw new Error("Only un-rotated images can be split into panels.");
   const left = layer.x - layer.width / 2;
   const top = layer.y - layer.height / 2;
   const crop = layer.crop ?? { x: 0, y: 0, w: 1, h: 1 };
@@ -161,12 +200,19 @@ export function splitImageIntoPanels(layer: ImageLayer, build: StructureBuild): 
       left: onSegment(pr, "left", creases) ? 0 : bleed,
       right: onSegment(pr, "right", creases) ? 0 : bleed,
     };
-    let x0 = pr.x - ex.left, y0 = pr.y - ex.top, x1 = pr.x + pr.width + ex.right, y1 = pr.y + pr.height + ex.bottom;
-    x0 = Math.max(x0, left); y0 = Math.max(y0, top);
-    x1 = Math.min(x1, left + layer.width); y1 = Math.min(y1, top + layer.height);
+    let x0 = pr.x - ex.left,
+      y0 = pr.y - ex.top,
+      x1 = pr.x + pr.width + ex.right,
+      y1 = pr.y + pr.height + ex.bottom;
+    x0 = Math.max(x0, left);
+    y0 = Math.max(y0, top);
+    x1 = Math.min(x1, left + layer.width);
+    y1 = Math.min(y1, top + layer.height);
     if (x1 - x0 < 0.5 || y1 - y0 < 0.5) continue;
-    let cx = (x0 - left) / layer.width, cw = (x1 - x0) / layer.width;
-    const cy = (y0 - top) / layer.height, ch = (y1 - y0) / layer.height;
+    let cx = (x0 - left) / layer.width;
+    const cw = (x1 - x0) / layer.width;
+    const cy = (y0 - top) / layer.height,
+      ch = (y1 - y0) / layer.height;
     if (layer.flipX) cx = 1 - cx - cw;
     const slice: ImageLayer = {
       ...layer,
@@ -178,11 +224,22 @@ export function splitImageIntoPanels(layer: ImageLayer, build: StructureBuild): 
       height: y1 - y0,
       fit: "stretch",
       sheetAnchored: false,
-      crop: { x: crop.x + cx * crop.w, y: crop.y + (layer.flipY ? 1 - cy - ch : cy) * crop.h, w: cw * crop.w, h: ch * crop.h },
+      crop: {
+        x: crop.x + cx * crop.w,
+        y: crop.y + (layer.flipY ? 1 - cy - ch : cy) * crop.h,
+        w: cw * crop.w,
+        h: ch * crop.h,
+      },
       anchor: null,
     };
     const r = pr;
-    slice.anchor = { panelId: panel.id, u: (slice.x - r.x) / r.width, v: (slice.y - r.y) / r.height, sw: slice.width / r.width, sh: slice.height / r.height };
+    slice.anchor = {
+      panelId: panel.id,
+      u: (slice.x - r.x) / r.width,
+      v: (slice.y - r.y) / r.height,
+      sw: slice.width / r.width,
+      sh: slice.height / r.height,
+    };
     out.push(slice);
   }
   return out;
@@ -192,22 +249,50 @@ export function splitImageIntoPanels(layer: ImageLayer, build: StructureBuild): 
 export function fitToSheet<T extends Layer>(layer: T, build: StructureBuild): T {
   const r = sheetRect(build);
   const bleed = build.artboard.bleed;
-  const next = { ...layer, x: r.x + r.width / 2, y: r.y + r.height / 2, width: r.width + bleed * 2, height: r.height + bleed * 2, rotation: 0, sheetAnchored: true, fit: "stretch" as const };
+  const next = {
+    ...layer,
+    x: r.x + r.width / 2,
+    y: r.y + r.height / 2,
+    width: r.width + bleed * 2,
+    height: r.height + bleed * 2,
+    rotation: 0,
+    sheetAnchored: true,
+    fit: "stretch" as const,
+  };
   return { ...next, anchor: computeAnchor(next, build) };
 }
 
 /** Centres and fits a layer inside a panel (keeping aspect) with a safe margin. */
-export function fitToPanel<T extends Layer>(layer: T, build: StructureBuild, panelId: string, mode: "contain" | "cover" = "contain"): T {
+export function fitToPanel<T extends Layer>(
+  layer: T,
+  build: StructureBuild,
+  panelId: string,
+  mode: "contain" | "cover" = "contain",
+): T {
   const r = panelRect(build, panelId);
   if (!r) return layer;
   const margin = mode === "cover" ? -build.artboard.bleed : build.artboard.safe;
   const w = r.width - margin * 2;
   const h = r.height - margin * 2;
-  const s = mode === "cover" ? Math.max(w / layer.width, h / layer.height) : Math.min(w / layer.width, h / layer.height);
-  const next = { ...layer, x: r.x + r.width / 2, y: r.y + r.height / 2, width: layer.width * s, height: layer.height * s, rotation: 0, sheetAnchored: false };
+  const s =
+    mode === "cover"
+      ? Math.max(w / layer.width, h / layer.height)
+      : Math.min(w / layer.width, h / layer.height);
+  const next = {
+    ...layer,
+    x: r.x + r.width / 2,
+    y: r.y + r.height / 2,
+    width: layer.width * s,
+    height: layer.height * s,
+    rotation: 0,
+    sheetAnchored: false,
+  };
   return { ...next, anchor: computeAnchor(next, build) };
 }
 
 export function updateLayer(surface: SurfaceDoc, id: string, patch: Partial<Layer>): SurfaceDoc {
-  return { ...surface, layers: surface.layers.map((l) => (l.id === id ? ({ ...l, ...patch } as Layer) : l)) };
+  return {
+    ...surface,
+    layers: surface.layers.map((l) => (l.id === id ? ({ ...l, ...patch } as Layer) : l)),
+  };
 }

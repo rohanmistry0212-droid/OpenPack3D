@@ -60,7 +60,9 @@ function getCache(build: FoldingBuild): FoldCache {
       children.set(p.parent, list);
     }
   }
-  const orders = [...new Set(build.panels.filter((p) => p.hinge).map((p) => p.hinge!.order))].sort((a, b) => a - b);
+  const orders = [...new Set(build.panels.filter((p) => p.hinge).map((p) => p.hinge!.order))].sort(
+    (a, b) => a - b,
+  );
   cache = { axes, children, orders, centerFlat: [0, 0, 0], centerClosed: [0, 0, 0] };
   caches.set(build, cache);
   cache.centerFlat = centerOf(build, rawWorld(build, cache, 0));
@@ -122,7 +124,10 @@ export function foldState(build: FoldingBuild, t: number): FoldState {
   ];
   let base = translation(-center[0], -center[1], -center[2]);
   if (build.closedRotation) {
-    base = multiply(rotationAxis(build.closedRotation.axis, deg2rad(build.closedRotation.angle) * e), base);
+    base = multiply(
+      rotationAxis(build.closedRotation.axis, deg2rad(build.closedRotation.angle) * e),
+      base,
+    );
   }
   const matrices = new Map<string, Mat4>();
   const min: Vec3 = [Infinity, Infinity, Infinity];
@@ -188,14 +193,18 @@ export function panelMesh(build: FoldingBuild, panel: PanelDef): MeshData {
 
   // Outside face. Earcut winding is not guaranteed; fix it so the face points +z.
   const signedArea = (i0: number, i1: number, i2: number) => {
-    const a = poly[i0]!, b = poly[i1]!, c = poly[i2]!;
+    const a = poly[i0]!,
+      b = poly[i1]!,
+      c = poly[i2]!;
     // In flat space y is flipped, so compute with -y.
     return (b.x - a.x) * (-c.y + a.y) - (-b.y + a.y) * (c.x - a.x);
   };
   let start = indices.length;
   for (const p of poly) pushVertex(p.x, p.y, 0, 0, 0, 1);
   for (let i = 0; i < tris.length; i += 3) {
-    const i0 = tris[i]!, i1 = tris[i + 1]!, i2 = tris[i + 2]!;
+    const i0 = tris[i]!,
+      i1 = tris[i + 1]!,
+      i2 = tris[i + 2]!;
     if (signedArea(i0, i1, i2) >= 0) indices.push(i0, i1, i2);
     else indices.push(i0, i2, i1);
   }
@@ -206,7 +215,9 @@ export function panelMesh(build: FoldingBuild, panel: PanelDef): MeshData {
   const base = n;
   for (const p of poly) pushVertex(p.x, p.y, -th, 0, 0, -1);
   for (let i = 0; i < tris.length; i += 3) {
-    const i0 = tris[i]!, i1 = tris[i + 1]!, i2 = tris[i + 2]!;
+    const i0 = tris[i]!,
+      i1 = tris[i + 1]!,
+      i2 = tris[i + 2]!;
     if (signedArea(i0, i1, i2) >= 0) indices.push(base + i0, base + i2, base + i1);
     else indices.push(base + i0, base + i1, base + i2);
   }
@@ -244,7 +255,12 @@ export function panelMesh(build: FoldingBuild, panel: PanelDef): MeshData {
 }
 
 /** Folded world-space position of an artboard point lying on `panelId`, at progress t. */
-export function foldedPoint(build: FoldingBuild, panelId: string, p: { x: number; y: number }, t: number): Vec3 {
+export function foldedPoint(
+  build: FoldingBuild,
+  panelId: string,
+  p: { x: number; y: number },
+  t: number,
+): Vec3 {
   const m = foldState(build, t).matrices.get(panelId);
   if (!m) throw new Error(`Unknown panel ${panelId}`);
   return transformPoint(m, toFlat(p));

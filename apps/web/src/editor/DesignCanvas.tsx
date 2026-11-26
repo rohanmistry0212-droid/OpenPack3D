@@ -419,6 +419,50 @@ export function DesignCanvas() {
       c.selection = true;
     });
 
+    // Touch: two fingers pinch to zoom and drag to pan (one finger still selects and moves).
+    let pinch: { dist: number; mid: { x: number; y: number } } | null = null;
+    const touchInfo = (e: TouchEvent) => {
+      const r = host.getBoundingClientRect();
+      const [a, b] = [e.touches[0]!, e.touches[1]!];
+      return {
+        dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+        mid: { x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top },
+      };
+    };
+    const touchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 2) return;
+      e.preventDefault();
+      e.stopPropagation();
+      pinch = touchInfo(e);
+      c.selection = false;
+    };
+    const touchMove = (e: TouchEvent) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const next = touchInfo(e);
+      const v = c.viewportTransform;
+      c.setViewportTransform([
+        v[0],
+        v[1],
+        v[2],
+        v[3],
+        v[4] + next.mid.x - pinch.mid.x,
+        v[5] + next.mid.y - pinch.mid.y,
+      ]);
+      if (pinch.dist > 0) zoomBy(next.dist / pinch.dist, new Point(next.mid.x, next.mid.y));
+      pinch = next;
+    };
+    const touchEnd = (e: TouchEvent) => {
+      if (!pinch || e.touches.length >= 2) return;
+      pinch = null;
+      c.selection = true;
+    };
+    host.addEventListener("touchstart", touchStart, { capture: true, passive: false });
+    host.addEventListener("touchmove", touchMove, { capture: true, passive: false });
+    host.addEventListener("touchend", touchEnd, { capture: true });
+    host.addEventListener("touchcancel", touchEnd, { capture: true });
+
     const ro = new ResizeObserver(() => {
       c.setDimensions({ width: host.clientWidth, height: host.clientHeight });
       fit();
@@ -458,6 +502,10 @@ export function DesignCanvas() {
     return () => {
       unsub();
       ro.disconnect();
+      host.removeEventListener("touchstart", touchStart, { capture: true });
+      host.removeEventListener("touchmove", touchMove, { capture: true });
+      host.removeEventListener("touchend", touchEnd, { capture: true });
+      host.removeEventListener("touchcancel", touchEnd, { capture: true });
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);
       void c.dispose();

@@ -25,6 +25,7 @@
   --animate-fade-out: fade-out 140ms ease-in both;
   --animate-rise-in: rise-in 420ms var(--ease-out) both;
   --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-sheet-in: sheet-in 260ms var(--ease-out) both;
 
   @keyframes page-in {
     from {
@@ -72,6 +73,12 @@
       transform: translateY(14px);
     }
   }
+  @keyframes sheet-in {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
   @keyframes shimmer {
     from {
       background-position: 200% 0;
@@ -106,6 +113,15 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
+}
+
+/* iOS Safari zooms the page into any focused field under 16px; touch screens get 16px text. */
+@media (pointer: coarse) {
+  input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
 }
 
 input[type="range"] {

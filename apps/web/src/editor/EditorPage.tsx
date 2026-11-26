@@ -14,7 +14,7 @@ import {
   Ruler,
   Share2,
   ShieldCheck,
-  Sparkles,
+  X,
   SunMedium,
   Undo2,
 } from "lucide-react";
@@ -176,6 +176,9 @@ export function EditorPage() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveMenu, setSaveMenu] = useState(false);
+  const saveMenuRef = useRef<HTMLDivElement>(null);
+  // On phones the tool panel is a bottom sheet over the viewer, opened by tapping a tool.
+  const [sheetOpen, setSheetOpen] = useState(false);
   const issues = usePreflight();
   const problemCount = issues.filter((i) => i.severity !== "info").length;
 
@@ -238,6 +241,20 @@ export function EditorPage() {
     return () => window.removeEventListener("beforeunload", onUnload);
   }, []);
 
+  useEffect(() => {
+    if (!saveMenu) return;
+    const onDown = (e: PointerEvent) => {
+      if (!saveMenuRef.current?.contains(e.target as Node)) setSaveMenu(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSaveMenu(false);
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [saveMenu]);
+
   if (loading) {
     return <Loading label="Loading project…" />;
   }
@@ -253,7 +270,7 @@ export function EditorPage() {
         units={doc.units}
         onCameraChange={(camera) => setScene({ camera }, "camera")}
       />
-      <div className="absolute top-3 right-3 flex flex-col gap-1 rounded-xl border border-slate-200 bg-white/95 p-1 shadow-sm">
+      <div className="absolute top-2 right-2 flex flex-col gap-0.5 rounded-xl sm:top-3 sm:right-3 sm:gap-1 border border-slate-200 bg-white/95 p-1 shadow-sm">
         {VIEWS.slice(0, 6).map((v) => (
           <button
             key={v.id}
@@ -276,7 +293,7 @@ export function EditorPage() {
         </div>
       )}
       {build.kind === "folding" && (
-        <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-3 rounded-full border border-slate-200 bg-white/95 px-4 py-2 shadow-sm">
+        <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-3 py-2 shadow-sm sm:gap-3 sm:px-4">
           <span className="text-xs text-slate-500">Open</span>
           <input
             type="range"
@@ -285,7 +302,7 @@ export function EditorPage() {
             step={0.01}
             value={doc.scene.fold}
             aria-label="Fold"
-            className="w-48"
+            className="w-28 sm:w-48"
             onChange={(e) => setScene({ fold: Number(e.target.value) }, "fold")}
           />
           <span className="text-xs text-slate-500">Closed</span>
@@ -296,25 +313,25 @@ export function EditorPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-3">
+      <header className="flex h-14 shrink-0 items-center gap-1.5 border-b border-slate-200 bg-white px-2 sm:gap-3 sm:px-3">
         <Link
           to="/"
-          className="flex items-center gap-2 font-semibold text-slate-900"
+          className="flex shrink-0 items-center gap-2 font-semibold text-slate-900"
           title="All projects"
         >
           <Logo />
-          <span className="hidden sm:inline">OpenPack3D</span>
+          <span className="hidden xl:inline">OpenPack3D</span>
         </Link>
-        <div className="mx-1 h-6 w-px bg-slate-200" />
+        <div className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
         <input
           aria-label="Project name"
           key={doc.name}
           defaultValue={doc.name}
           onBlur={(e) => e.target.value !== doc.name && setName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-          className="w-56 truncate rounded-md px-2 py-1 text-sm font-medium outline-none hover:bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-100"
+          className="w-full max-w-56 min-w-0 flex-1 truncate rounded-md px-2 py-1 lg:flex-none text-sm font-medium outline-none hover:bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-100"
         />
-        <span className="hidden items-center gap-1 text-xs text-slate-400 md:flex">
+        <span className="hidden shrink-0 items-center gap-1 text-xs text-slate-400 lg:flex">
           {saving ? (
             <Loader2 size={12} className="animate-spin" />
           ) : dirty ? (
@@ -332,7 +349,7 @@ export function EditorPage() {
                   : "Saved in browser"
                 : "Not saved"}
         </span>
-        <div className="flex items-center">
+        <div className="hidden shrink-0 items-center sm:flex">
           <IconButton label="Undo (⌘Z)" disabled={!canUndo} onClick={undo}>
             <Undo2 size={16} />
           </IconButton>
@@ -340,25 +357,35 @@ export function EditorPage() {
             <Redo2 size={16} />
           </IconButton>
         </div>
-        <div className="flex-1" />
-        <Segmented
-          value={view}
-          onChange={setView}
-          options={[
-            { value: "3d", label: "3D" },
-            { value: "split", label: "Split" },
-            { value: "2d", label: "2D design" },
-          ]}
-        />
-        <div className="flex-1" />
-        <div className="relative flex">
+        <div className="hidden flex-1 lg:block" />
+        <div className="shrink-0">
+          <Segmented
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "3d", label: "3D" },
+              { value: "split", label: "Split" },
+              {
+                value: "2d",
+                label: (
+                  <>
+                    2D<span className="hidden lg:inline"> design</span>
+                  </>
+                ),
+              },
+            ]}
+          />
+        </div>
+        <div className="hidden flex-1 lg:block" />
+        <div ref={saveMenuRef} className="relative flex shrink-0">
           <Button
-            className="rounded-r-none"
+            className="rounded-r-none max-sm:px-2.5"
+            aria-label="Save"
             icon={project?.source === "cloud" ? <Cloud size={15} /> : <HardDrive size={15} />}
             onClick={() => save()}
             disabled={saving}
           >
-            Save
+            <span className="hidden sm:inline">Save</span>
           </Button>
           <Button
             className="rounded-l-none border-l-0 px-2"
@@ -368,10 +395,19 @@ export function EditorPage() {
             <ChevronDown size={14} />
           </Button>
           {saveMenu && (
-            <div
-              className="absolute top-10 right-0 z-30 w-56 origin-top-right animate-pop-in rounded-xl border border-slate-200 bg-white p-1 text-sm shadow-lg"
-              onMouseLeave={() => setSaveMenu(false)}
-            >
+            <div className="absolute top-10 right-0 z-30 w-56 origin-top-right animate-pop-in rounded-xl border border-slate-200 bg-white p-1 text-sm shadow-lg">
+              <div className="flex gap-1 border-b border-slate-100 p-1 sm:hidden">
+                <MenuItem disabled={!canUndo} onClick={undo}>
+                  <span className="flex items-center gap-2">
+                    <Undo2 size={14} /> Undo
+                  </span>
+                </MenuItem>
+                <MenuItem disabled={!canRedo} onClick={redo}>
+                  <span className="flex items-center gap-2">
+                    <Redo2 size={14} /> Redo
+                  </span>
+                </MenuItem>
+              </div>
               <MenuItem onClick={() => save("local")}>Save in this browser</MenuItem>
               <MenuItem disabled={!session.data} onClick={() => save("cloud")}>
                 {session.data ? "Save to my account" : "Sign in to save to account"}
@@ -391,25 +427,36 @@ export function EditorPage() {
             </div>
           )}
         </div>
-        <Button variant="primary" icon={<Share2 size={15} />} onClick={() => setShareOpen(true)}>
-          Share
+        <Button
+          variant="primary"
+          className="shrink-0 max-sm:px-2.5"
+          aria-label="Share"
+          icon={<Share2 size={15} />}
+          onClick={() => setShareOpen(true)}
+        >
+          <span className="hidden sm:inline">Share</span>
         </Button>
       </header>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
         <nav
-          className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-slate-200 bg-white py-2"
+          className="flex shrink-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] border-t border-slate-200 bg-white px-1 py-1 md:w-16 md:flex-col md:gap-1 md:overflow-x-hidden md:overflow-y-auto md:border-t-0 md:border-r md:px-0 md:py-2"
           aria-label="Editor tools"
         >
           {TABS.map((t) => (
             <button
               key={t.id}
               type="button"
-              onClick={() => setLeftTab(t.id)}
+              aria-pressed={leftTab === t.id}
+              onClick={() => {
+                // Phones: tapping the open tool again closes its sheet.
+                setSheetOpen(leftTab === t.id ? !sheetOpen : true);
+                setLeftTab(t.id);
+              }}
               className={clsx(
-                "relative flex w-14 flex-col items-center gap-0.5 rounded-lg py-2 text-[10px] font-medium transition-[color,background-color,transform] active:scale-95",
+                "relative flex min-w-11 flex-1 flex-col md:w-14 md:flex-none items-center gap-0.5 rounded-lg py-2 text-[10px] font-medium transition-[color,background-color,transform] active:scale-95",
                 leftTab === t.id
-                  ? "bg-brand-50 text-brand-700"
+                  ? clsx("text-brand-700 md:bg-brand-50", sheetOpen && "max-md:bg-brand-50")
                   : "text-slate-500 hover:bg-slate-50 hover:text-slate-800",
               )}
             >
@@ -422,48 +469,61 @@ export function EditorPage() {
               )}
             </button>
           ))}
-          <div className="flex-1" />
-          <Link
-            to="/about"
-            className="px-1 text-center text-[9px] text-slate-400"
-            title="OpenPack3D is free and open source (AGPL-3.0)"
-          >
-            <Sparkles size={14} className="mx-auto mb-0.5" />
-            Open source
-          </Link>
         </nav>
-        <aside
-          className="w-80 shrink-0 overflow-y-auto border-r border-slate-200 bg-white"
-          aria-label={`${leftTab} panel`}
-        >
-          <div key={leftTab} className="animate-panel-in">
-            {leftTab === "models" && <ModelsPanel />}
-            {leftTab === "size" && <SizePanel />}
-            {leftTab === "design" && <DesignPanel />}
-            {leftTab === "layers" && <LayersPanel />}
-            {leftTab === "material" && <MaterialPanel />}
-            {leftTab === "scene" && <ScenePanel />}
-            {leftTab === "check" && <CheckPanel />}
-            {leftTab === "export" && <ExportPanel />}
-          </div>
-        </aside>
-        <main className="relative flex min-w-0 flex-1 bg-slate-100">
-          {view !== "2d" && (
-            <div
-              className={clsx(
-                "relative h-full",
-                view === "split" ? "w-1/2 border-r border-slate-200" : "w-full",
-              )}
-            >
-              {viewer}
+        <div className="relative flex min-h-0 min-w-0 flex-1">
+          <aside
+            className={clsx(
+              "overflow-y-auto overscroll-contain bg-white",
+              "max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:max-h-[60%] max-md:rounded-t-2xl max-md:border-t max-md:border-slate-200 max-md:shadow-[0_-8px_30px_rgba(15,23,42,0.12)] max-md:animate-sheet-in",
+              "md:w-72 md:shrink-0 md:border-r md:border-slate-200 lg:w-80",
+              !sheetOpen && "max-md:hidden",
+            )}
+            aria-label={`${leftTab} panel`}
+          >
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-4 py-2 md:hidden">
+              <span className="text-sm font-semibold">
+                {TABS.find((t) => t.id === leftTab)?.label}
+              </span>
+              <IconButton label="Close panel" onClick={() => setSheetOpen(false)}>
+                <X size={16} />
+              </IconButton>
             </div>
-          )}
-          {view !== "3d" && (
-            <div className={clsx("relative h-full", view === "split" ? "w-1/2" : "w-full")}>
-              <DesignCanvas key={side} />
+            <div key={leftTab} className="animate-panel-in">
+              {leftTab === "models" && <ModelsPanel />}
+              {leftTab === "size" && <SizePanel />}
+              {leftTab === "design" && <DesignPanel />}
+              {leftTab === "layers" && <LayersPanel />}
+              {leftTab === "material" && <MaterialPanel />}
+              {leftTab === "scene" && <ScenePanel />}
+              {leftTab === "check" && <CheckPanel />}
+              {leftTab === "export" && <ExportPanel />}
             </div>
-          )}
-        </main>
+          </aside>
+          <main className="relative flex min-w-0 flex-1 flex-col bg-slate-100 sm:flex-row">
+            {view !== "2d" && (
+              <div
+                className={clsx(
+                  "relative min-h-0 min-w-0",
+                  view === "split"
+                    ? "h-1/2 w-full border-b border-slate-200 sm:h-full sm:w-1/2 sm:border-r sm:border-b-0"
+                    : "h-full w-full",
+                )}
+              >
+                {viewer}
+              </div>
+            )}
+            {view !== "3d" && (
+              <div
+                className={clsx(
+                  "relative min-h-0 min-w-0",
+                  view === "split" ? "h-1/2 w-full sm:h-full sm:w-1/2" : "h-full w-full",
+                )}
+              >
+                <DesignCanvas key={side} />
+              </div>
+            )}
+          </main>
+        </div>
       </div>
       <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} />
       <VersionsModal open={historyOpen} onClose={() => setHistoryOpen(false)} />

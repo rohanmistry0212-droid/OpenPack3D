@@ -86,7 +86,7 @@ export function LayersPanel() {
                   </span>
                   {l.locked && <Lock size={12} className="text-slate-400" />}
                   <span
-                    className="flex opacity-0 group-hover:opacity-100"
+                    className="flex group-focus-within:opacity-100 group-hover:opacity-100 pointer-fine:opacity-0"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <IconButton label="Bring forward" onClick={() => move(l.id, "up")}>

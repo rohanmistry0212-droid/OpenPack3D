@@ -55,24 +55,24 @@ export function HomePage() {
   return (
     <div className="min-h-full">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
-          <Logo />
-          <span className="text-lg font-semibold">OpenPack3D</span>
-          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-            Free & open source
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-3">
+          <span className="shrink-0">
+            <Logo />
           </span>
+          <span className="text-lg font-semibold">OpenPack3D</span>
           <div className="flex-1" />
-          <Link to="/about" className="text-sm text-slate-600 hover:text-slate-900">
+          <Link to="/about" className="shrink-0 text-sm text-slate-600 hover:text-slate-900">
             About
           </Link>
           {session.data ? (
             <>
-              <span className="hidden text-sm text-slate-600 sm:inline">
+              <span className="hidden max-w-48 truncate text-sm text-slate-600 md:inline">
                 {session.data.user.name || session.data.user.email}
               </span>
               <Button
                 size="sm"
                 variant="ghost"
+                className="shrink-0 whitespace-nowrap"
                 icon={<LogOut size={14} />}
                 onClick={() => authClient.signOut().then(() => toast.success("Signed out"))}
               >
@@ -80,14 +80,19 @@ export function HomePage() {
               </Button>
             </>
           ) : (
-            <Button size="sm" icon={<LogIn size={14} />} onClick={() => navigate("/login")}>
+            <Button
+              size="sm"
+              className="shrink-0 whitespace-nowrap"
+              icon={<LogIn size={14} />}
+              onClick={() => navigate("/login")}
+            >
               Sign in
             </Button>
           )}
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        <section className="mb-10 rounded-3xl bg-gradient-to-br from-brand-700 to-brand-500 px-8 py-10 text-white">
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+        <section className="mb-10 rounded-3xl bg-gradient-to-br from-brand-700 to-brand-500 px-5 py-8 text-white sm:px-8 sm:py-10">
           <h1 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">
             Design packaging in 3D – accurate to the millimetre.
           </h1>
@@ -181,7 +186,7 @@ export function HomePage() {
                     type="button"
                     aria-label={`Delete ${p.name}`}
                     onClick={() => remove(p)}
-                    className="absolute top-2 right-2 rounded-lg bg-white/90 p-1.5 text-slate-500 opacity-0 shadow transition-opacity group-hover:opacity-100 hover:text-red-600 focus-visible:opacity-100"
+                    className="absolute top-2 right-2 rounded-lg bg-white/90 p-1.5 text-slate-500 shadow transition-opacity group-hover:opacity-100 hover:text-red-600 focus-visible:opacity-100 pointer-fine:opacity-0"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -196,12 +201,15 @@ export function HomePage() {
             <h2 className="mb-4 text-lg font-semibold">Shared links</h2>
             <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
               {shareList.map((s) => (
-                <li key={s.slug} className="flex items-center gap-3 px-4 py-3 text-sm">
+                <li
+                  key={s.slug}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm"
+                >
                   <a
                     href={`/s/${s.slug}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="min-w-0 flex-1 truncate font-medium text-brand-700"
+                    className="min-w-0 flex-1 basis-40 truncate font-medium text-brand-700"
                   >
                     {s.title}
                   </a>

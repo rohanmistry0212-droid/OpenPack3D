@@ -108,24 +108,29 @@ export function ShareViewer({ embed = false }: { embed?: boolean }) {
   return (
     <div className="flex h-full flex-col">
       {!embed && (
-        <header className="flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-4">
-          <Link to="/" className="flex items-center gap-2 font-semibold">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 sm:gap-3 sm:px-4">
+          <Link to="/" className="flex shrink-0 items-center gap-2 font-semibold">
             <Logo /> <span className="hidden sm:inline">OpenPack3D</span>
           </Link>
-          <div className="mx-1 h-6 w-px bg-slate-200" />
-          <h1 className="truncate text-sm font-medium">{meta.title}</h1>
+          <div className="mx-1 h-6 w-px shrink-0 bg-slate-200" />
+          <h1 className="min-w-0 truncate text-sm font-medium">{meta.title}</h1>
           <div className="flex-1" />
           {meta.allowDownload && meta.files["model.glb"] && (
             <a
               href={meta.files["model.glb"]}
               download={`${meta.title}.glb`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-sm font-medium hover:bg-slate-50"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-sm font-medium hover:bg-slate-50"
             >
               <Download size={15} /> GLB
             </a>
           )}
-          <Button variant="primary" icon={<Smartphone size={15} />} onClick={() => setAr(true)}>
-            View in AR
+          <Button
+            variant="primary"
+            className="shrink-0"
+            icon={<Smartphone size={15} />}
+            onClick={() => setAr(true)}
+          >
+            <span className="hidden sm:inline">View in </span>AR
           </Button>
         </header>
       )}
@@ -149,7 +154,7 @@ export function ShareViewer({ embed = false }: { embed?: boolean }) {
               value={fold}
               aria-label="Fold"
               onChange={(e) => setFold(Number(e.target.value))}
-              className="w-40"
+              className="w-28 sm:w-40"
             />
             <span className="text-xs text-slate-500">Closed</span>
           </div>
@@ -164,8 +169,9 @@ export function ShareViewer({ embed = false }: { embed?: boolean }) {
             <Logo size={14} /> Open in OpenPack3D
           </a>
         )}
-        <div className="absolute top-3 right-3 text-[11px] text-slate-400">
-          Drag to rotate · scroll to zoom
+        <div className="pointer-events-none absolute top-3 right-3 text-[11px] text-slate-400">
+          <span className="pointer-coarse:hidden">Drag to rotate · scroll to zoom</span>
+          <span className="hidden pointer-coarse:inline">Drag to rotate · pinch to zoom</span>
         </div>
       </div>
       <ArModal
@@ -247,7 +253,12 @@ function ArModal({
             camera-controls
             touch-action="pan-y"
             shadow-intensity="1"
-            style={{ width: "100%", height: "360px", background: "#f1f5f9", borderRadius: 12 }}
+            style={{
+              width: "100%",
+              height: "min(360px, 55vh)",
+              background: "#f1f5f9",
+              borderRadius: 12,
+            }}
           />
           <p className="text-xs text-slate-500">
             On a phone, tap the AR button in the viewer to place the pack at real size. On a

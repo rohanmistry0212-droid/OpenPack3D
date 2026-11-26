@@ -39,6 +39,7 @@ import { ModelsPanel } from "./panels/ModelsPanel";
 import { ScenePanel, VIEWS } from "./panels/ScenePanel";
 import { SizePanel } from "./panels/SizePanel";
 import { ShareModal } from "./ShareModal";
+import { VersionsModal } from "./VersionsModal";
 
 const TABS: { id: LeftTab; label: string; icon: ReactNode }[] = [
   { id: "models", label: "Models", icon: <Box size={18} /> },
@@ -165,6 +166,7 @@ export function EditorPage() {
   const project = useEditor((s) => s.project);
   const side = useEditor((s) => s.side);
   const [shareOpen, setShareOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveMenu, setSaveMenu] = useState(false);
   const issues = usePreflight();
@@ -344,6 +346,15 @@ export function EditorPage() {
               <MenuItem onClick={() => save(project?.source ?? "local", true)}>
                 Save a copy
               </MenuItem>
+              <MenuItem
+                disabled={project?.source !== "cloud"}
+                onClick={() => {
+                  setSaveMenu(false);
+                  setHistoryOpen(true);
+                }}
+              >
+                Version history…
+              </MenuItem>
             </div>
           )}
         </div>
@@ -420,6 +431,7 @@ export function EditorPage() {
         </main>
       </div>
       <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} />
+      <VersionsModal open={historyOpen} onClose={() => setHistoryOpen(false)} />
     </div>
   );
 }

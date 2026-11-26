@@ -14,6 +14,7 @@ export function HomePage() {
   const navigate = useNavigate();
   const session = useSession();
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
+  const [shareList, setShareList] = useState<Awaited<ReturnType<typeof api.listShares>>>([]);
 
   const refresh = async () => {
     const local = await listLocal().catch(() => []);
@@ -29,6 +30,7 @@ export function HomePage() {
       }));
     }
     setProjects([...cloud, ...local].sort((a, b) => b.updatedAt - a.updatedAt));
+    setShareList(session.data ? await api.listShares().catch(() => []) : []);
   };
   useEffect(() => {
     void refresh();
@@ -163,6 +165,68 @@ export function HomePage() {
             </div>
           )}
         </section>
+
+        {shareList.length > 0 && (
+          <section className="mb-12">
+            <h2 className="mb-4 text-lg font-semibold">Shared links</h2>
+            <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+              {shareList.map((s) => (
+                <li key={s.slug} className="flex items-center gap-3 px-4 py-3 text-sm">
+                  <a
+                    href={`/s/${s.slug}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="min-w-0 flex-1 truncate font-medium text-brand-700"
+                  >
+                    {s.title}
+                  </a>
+                  <span className="text-xs text-slate-500">
+                    {s.views} view{s.views === 1 ? "" : "s"}
+                  </span>
+                  {s.passwordProtected && (
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px]">password</span>
+                  )}
+                  {s.expiresAt && (
+                    <span className="text-xs text-slate-400">
+                      expires {new Date(s.expiresAt).toLocaleDateString()}
+                    </span>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      navigator.clipboard
+                        .writeText(`${window.location.origin}/s/${s.slug}`)
+                        .then(() => toast.success("Link copied"))
+                    }
+                  >
+                    Copy
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-red-600"
+                    onClick={async () => {
+                      if (
+                        !confirm(
+                          `Delete the share link “${s.title}”? People with the link will no longer be able to open it.`,
+                        )
+                      )
+                        return;
+                      await api
+                        .deleteShare(s.slug)
+                        .then(() => toast.success("Share link deleted"))
+                        .catch((e) => toast.error((e as Error).message));
+                      void refresh();
+                    }}
+                  >
+                    Delete
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section id="catalog">
           <h2 className="mb-4 text-lg font-semibold">Start from a model</h2>

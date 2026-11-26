@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { api } from "../lib/api";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button, Field, TextInput } from "../components/ui";
@@ -23,6 +24,41 @@ function Shell({
         <h1 className="mb-4 text-xl font-semibold">{title}</h1>
         {children}
         <div className="mt-4 text-center text-sm text-slate-600">{footer}</div>
+      </div>
+    </div>
+  );
+}
+
+function OAuthButtons() {
+  const [providers, setProviders] = useState<string[]>([]);
+  useEffect(() => {
+    api
+      .info()
+      .then((i) => setProviders(i.oauth))
+      .catch(() => setProviders([]));
+  }, []);
+  if (!providers.length) return null;
+  const label: Record<string, string> = { github: "GitHub", google: "Google" };
+  return (
+    <div className="mb-4 space-y-2">
+      {providers.map((p) => (
+        <Button
+          key={p}
+          className="w-full"
+          onClick={() =>
+            authClient.signIn.social({
+              provider: p as "github" | "google",
+              callbackURL: window.location.origin,
+            })
+          }
+        >
+          Continue with {label[p] ?? p}
+        </Button>
+      ))}
+      <div className="flex items-center gap-2 text-[11px] text-slate-400">
+        <span className="h-px flex-1 bg-slate-200" />
+        or
+        <span className="h-px flex-1 bg-slate-200" />
       </div>
     </div>
   );
@@ -60,6 +96,7 @@ export function LoginPage() {
         </>
       }
     >
+      <OAuthButtons />
       <form onSubmit={submit} className="space-y-3">
         <Field label="Email">
           <TextInput
@@ -119,6 +156,7 @@ export function SignupPage() {
         </>
       }
     >
+      <OAuthButtons />
       <form onSubmit={submit} className="space-y-3">
         <Field label="Name">
           <TextInput autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />

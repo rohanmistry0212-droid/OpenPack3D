@@ -9,6 +9,28 @@ import { useEditor } from "../../lib/store";
 import { formatLength, fromUnits, toUnits, type Units } from "../../lib/units";
 
 const PRESETS: Record<string, { label: string; params: Record<string, number> }[]> = {
+  "shipping-box": [
+    { label: "Small 300×200×150", params: { L: 300, W: 200, H: 150 } },
+    { label: "Medium 400×300×250", params: { L: 400, W: 300, H: 250 } },
+    { label: "Large 600×400×400", params: { L: 600, W: 400, H: 400 } },
+  ],
+  "mailer-box": [
+    { label: "Apparel 300×220×80", params: { L: 300, W: 220, H: 80 } },
+    { label: "Subscription 250×180×70", params: { L: 250, W: 180, H: 70 } },
+    { label: "Shoe 340×200×120", params: { L: 340, W: 200, H: 120 } },
+  ],
+  "snap-lock-bottom": [
+    { label: "Bottle 80×80×250", params: { L: 80, W: 80, H: 250 } },
+    { label: "Cosmetics 60×40×150", params: { L: 60, W: 40, H: 150 } },
+  ],
+  "gable-box": [
+    { label: "Party favour 100×60×80", params: { L: 100, W: 60, H: 80 } },
+    { label: "Bakery 200×120×120", params: { L: 200, W: 120, H: 120 } },
+  ],
+  "display-box": [
+    { label: "Counter 220×160×60", params: { L: 220, W: 160, H: 60, T: 220 } },
+    { label: "Snack PDQ 300×200×80", params: { L: 300, W: 200, H: 80, T: 260 } },
+  ],
   "reverse-tuck-end": [
     { label: "Cosmetics 50×50×150", params: { L: 50, W: 50, H: 150 } },
     { label: "Tea 70×50×120", params: { L: 70, W: 50, H: 120 } },

@@ -147,6 +147,11 @@ export interface StructureDef {
   /** Industry reference, e.g. ECMA code, if applicable. */
   reference?: string;
   params: Record<string, ParamSpec>;
+  /**
+   * Expected outer size of the closed pack [x, y, z] in mm. Used by the geometry tests to prove
+   * every size folds correctly. Defaults to [L, H, W].
+   */
+  closedSize?: (params: Params) => [number, number, number];
   /** Builds geometry in raw dieline coordinates (any origin). Normalised by the registry. */
   build(
     params: Params,

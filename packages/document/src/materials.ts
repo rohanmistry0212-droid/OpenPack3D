@@ -152,6 +152,9 @@ export const defaultSubstrateFor = (structureId: string): string => {
       return "plastic-white";
     case "jar":
       return "glass-clear";
+    case "shipping-box":
+    case "mailer-box":
+      return "e-flute";
     case "stand-up-pouch":
       return "film-matte";
     default:

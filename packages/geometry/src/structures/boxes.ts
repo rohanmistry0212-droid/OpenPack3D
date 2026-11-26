@@ -2,7 +2,7 @@ import { rect, v2 } from "../math";
 import type { PanelDef, ParamSpec, Params, StructureDef } from "../types";
 import { dustFlap, glueFlap, tuckFlap } from "./shapes";
 
-const sizeParams = (L: number, W: number, H: number): Record<string, ParamSpec> => ({
+export const sizeParams = (L: number, W: number, H: number): Record<string, ParamSpec> => ({
   L: { label: "Length", min: 20, max: 600, default: L, step: 1, unit: "mm", group: "size" },
   W: { label: "Width", min: 15, max: 400, default: W, step: 1, unit: "mm", group: "size" },
   H: { label: "Height", min: 15, max: 800, default: H, step: 1, unit: "mm", group: "size" },
@@ -17,10 +17,10 @@ const sizeParams = (L: number, W: number, H: number): Record<string, ParamSpec> 
   },
 });
 
-const ORDER = { body: 0, dust: 1, lid: 2, tuck: 3 } as const;
+export const ORDER = { body: 0, dust: 1, lid: 2, tuck: 3 } as const;
 
 /** Four-panel tube (front, right, back, left) + glue flap. Front is the root panel. */
-function tubeBody(L: number, W: number, H: number): PanelDef[] {
+export function tubeBody(L: number, W: number, H: number): PanelDef[] {
   const g = Math.min(15, Math.max(8, W * 0.35), L * 0.4);
   const xs = [0, L, L + W, 2 * L + W, 2 * L + 2 * W];
   return [
@@ -65,7 +65,7 @@ function tubeBody(L: number, W: number, H: number): PanelDef[] {
   ];
 }
 
-function closureDims(p: Params) {
+export function closureDims(p: Params) {
   const { L, W, H } = p as { L: number; W: number; H: number };
   const tuck = Math.min(Math.max(W * 0.55, 8), 25, H * 0.4);
   const dust = Math.min(L * 0.45, Math.max(W * 0.8, 8));
@@ -73,7 +73,7 @@ function closureDims(p: Params) {
 }
 
 /** Dust flaps on top (dir -1) or bottom (dir +1) of both side panels. */
-function dustFlaps(
+export function dustFlaps(
   L: number,
   W: number,
   H: number,
@@ -98,7 +98,7 @@ function dustFlaps(
 }
 
 /** Lid + tuck flap hinged on `parent` (front or back) at top or bottom. */
-function lidWithTuck(
+export function lidWithTuck(
   parent: "front" | "back",
   where: "top" | "bottom",
   L: number,
@@ -230,8 +230,8 @@ export const tray: StructureDef = {
     const panels: PanelDef[] = [
       { id: "base", name: "Base", role: "base", polygon: rect(0, 0, L, W), printable: true },
       {
-        id: "wall_back",
-        name: "Back wall",
+        id: "wall_front",
+        name: "Front wall",
         role: "wall",
         polygon: rect(0, -H, L, H),
         parent: "base",
@@ -239,8 +239,8 @@ export const tray: StructureDef = {
         printable: true,
       },
       {
-        id: "wall_front",
-        name: "Front wall",
+        id: "wall_back",
+        name: "Back wall",
         role: "wall",
         polygon: rect(0, W, L, H),
         parent: "base",
@@ -266,8 +266,8 @@ export const tray: StructureDef = {
         printable: true,
       },
     ];
-    const corner = (wall: "wall_back" | "wall_front", side: "left" | "right"): PanelDef => {
-      const y0 = wall === "wall_back" ? -H : W;
+    const corner = (wall: "wall_front" | "wall_back", side: "left" | "right"): PanelDef => {
+      const y0 = wall === "wall_front" ? -H : W;
       const x = side === "left" ? 0 : L;
       return {
         id: `${wall}_flap_${side}`,
@@ -281,10 +281,10 @@ export const tray: StructureDef = {
       };
     };
     panels.push(
-      corner("wall_back", "left"),
-      corner("wall_back", "right"),
       corner("wall_front", "left"),
       corner("wall_front", "right"),
+      corner("wall_back", "left"),
+      corner("wall_back", "right"),
     );
     return {
       kind: "folding",

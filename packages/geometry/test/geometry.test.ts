@@ -95,9 +95,10 @@ describe.each(folding.map((s) => [s.id]))("folding structure %s", (id) => {
         const { min, max } = foldState(b, 1);
         const size = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
         const p = b.params as { L: number; W: number; H: number };
-        expect(size[0]).toBeCloseTo(p.L, 2);
-        expect(size[1]).toBeCloseTo(p.H, 2);
-        expect(size[2]).toBeCloseTo(p.W, 2);
+        const expected = getStructure(id).closedSize?.(b.params) ?? [p.L, p.H, p.W];
+        expect(size[0]).toBeCloseTo(expected[0], 2);
+        expect(size[1]).toBeCloseTo(expected[1], 2);
+        expect(size[2]).toBeCloseTo(expected[2], 2);
       }),
       { numRuns: 60 },
     );
@@ -204,5 +205,61 @@ describe.each(surfaces.map((s) => [s.id]))("surface structure %s", (id) => {
       ),
       { numRuns: 25 },
     );
+  });
+});
+
+describe("new box styles fold to the right places", () => {
+  const pts = (b: FoldingBuild, id: string) => {
+    const s = foldState(b, 1);
+    return {
+      s,
+      p: b.panels
+        .find((x) => x.id === id)!
+        .polygon.map((q) => transformPoint(s.matrices.get(id)!, toFlat(q))),
+    };
+  };
+
+  it("mailer: lid closes on top, tuck sits inside the front wall", () => {
+    const b = buildStructure("mailer-box", { L: 250, W: 180, H: 70 }) as FoldingBuild;
+    const { s, p: lid } = pts(b, "lid");
+    for (const q of lid) expect(q[1]).toBeCloseTo(s.max[1], 3);
+    const { p: front } = pts(b, "wall_front");
+    for (const q of front) expect(q[2]).toBeCloseTo(s.max[2], 3);
+    const { p: tuck } = pts(b, "lid_tuck");
+    for (const q of tuck) expect(q[2]).toBeLessThan(s.max[2]);
+  });
+
+  it("gable: roof panels meet at the ridge and handles stand above it", () => {
+    const b = buildStructure("gable-box", { L: 150, W: 90, H: 120, R: 40 }) as FoldingBuild;
+    const { s, p: rf } = pts(b, "roof_front");
+    const { p: rb } = pts(b, "roof_back");
+    const ridgeF = rf.reduce((m, q) => (q[1] > m[1] ? q : m));
+    const ridgeB = rb.reduce((m, q) => (q[1] > m[1] ? q : m));
+    expect(ridgeF[2]).toBeCloseTo(ridgeB[2], 3);
+    expect(ridgeF[1]).toBeCloseTo(ridgeB[1], 3);
+    const { p: handle } = pts(b, "handle_front");
+    expect(Math.max(...handle.map((q) => q[1]))).toBeCloseTo(s.max[1], 3);
+    // Handle is vertical: all points share (almost) the same z.
+    const zs = handle.map((q) => q[2]);
+    expect(Math.max(...zs) - Math.min(...zs)).toBeLessThan(1e-6);
+  });
+
+  it("display: header is at the back and taller than the front wall", () => {
+    const b = buildStructure("display-box", { L: 220, W: 160, H: 60, T: 220 }) as FoldingBuild;
+    const { s, p: header } = pts(b, "header");
+    for (const q of header) expect(q[2]).toBeCloseTo(s.min[2], 3);
+    expect(Math.max(...header.map((q) => q[1]))).toBeCloseTo(s.max[1], 3);
+    const { p: front } = pts(b, "wall_front");
+    expect(Math.max(...front.map((q) => q[1])) - s.min[1]).toBeCloseTo(60, 3);
+  });
+
+  it("shipping box: major flaps meet in the middle of the top", () => {
+    const b = buildStructure("shipping-box", { L: 300, W: 200, H: 150 }) as FoldingBuild;
+    const { s, p: f } = pts(b, "top_flap_front");
+    const { p: k } = pts(b, "top_flap_back");
+    for (const q of [...f, ...k]) expect(q[1]).toBeCloseTo(s.max[1], 3);
+    const mid = (s.max[2] + s.min[2]) / 2;
+    expect(Math.min(...f.map((q) => q[2]))).toBeCloseTo(mid, 3);
+    expect(Math.max(...k.map((q) => q[2]))).toBeCloseTo(mid, 3);
   });
 });

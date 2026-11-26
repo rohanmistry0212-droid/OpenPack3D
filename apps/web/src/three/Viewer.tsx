@@ -72,7 +72,7 @@ function Environment({ intensity }: { intensity: number }) {
       env.dispose();
       pmrem.dispose();
     };
-  }, [gl, scene]);
+  }, [gl, scene, invalidate]);
   useEffect(() => {
     scene.environmentIntensity = intensity;
     invalidate();

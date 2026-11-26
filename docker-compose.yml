@@ -1,0 +1,37 @@
+# Production-style self-hosting:  cp .env.example .env  (set BETTER_AUTH_SECRET, PUBLIC_URL)  then  docker compose up -d
+services:
+  app:
+    build: .
+    image: openpack3d:latest
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:4000}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env (32+ random characters)}
+      DATABASE_URL: postgres://openpack3d:${POSTGRES_PASSWORD:-openpack3d}@db:5432/openpack3d
+      SIGNUP_ENABLED: ${SIGNUP_ENABLED:-true}
+    volumes:
+      - app-data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: openpack3d
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-openpack3d}
+      POSTGRES_DB: openpack3d
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openpack3d"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  app-data:
+  db-data:

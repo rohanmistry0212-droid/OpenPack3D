@@ -11,6 +11,7 @@
 OpenPack3D is an open-source web app. A user picks a packaging structure (box, pouch, bottle, can, tube, bag) and types exact dimensions. They upload artwork (JPG/PNG/SVG/PDF/AI/PSD) and see it wrapped accurately on a 3D model. They can rotate it, fold and unfold it, and export it as an image, video, 3D/AR file, print-ready dieline or share link.
 
 **Ground rules for this revision**
+
 - **Everything free and open source.** No paywalls, credits, watermarks, payment gateway or paid SaaS dependencies (no Stripe, Clerk, AWS-only services or paid AI APIs).
 - **Self-hostable with one command** (`docker compose up`). Every dependency is an OSS component we can run ourselves.
 - **Full-stack from day one:** web app, API, database, storage, job workers and realtime server.
@@ -23,38 +24,38 @@ OpenPack3D is an open-source web app. A user picks a packaging structure (box, p
 
 ## 1. Video analysis (Pacdora, Model 100010 tuck end box)
 
-| Time | Observation |
-|---|---|
-| 0:00 | Editor layout: a left rail (Edit, Models, Layout, AI Background, Video, More, AI Design); Upload, Download dieline (AI, PDF), Material (*White paperboard*) and Size (*120×60×160 mm*); and a top bar with 3D Design, Share, Save and Super export. The bottom bar has zoom, an **Open↔Close fold slider** and view presets. The right rail has Select, Pan, Comment, Undo and Redo. |
-| 0:05 | The user orbits the 3D model by mouse drag. |
-| 0:10–0:15 | The Custom size panel has L/W/H, an **mm/in** toggle and dimension callouts on the 3D model. Applying regenerates the model, and the URL gets a project id (server-side persistence). |
-| 0:21 | The **Upload & Design** 2D editor shows the dimensioned dieline (100/60/160 mm), cut and fold lines, an uploads library, Elements, Text and Tools. A live mini 3D preview with its own fold slider sits beside it, plus **Outside/Inside** print tabs and package colour swatches. |
-| 0:23 | Full-dieline artwork is placed as one image. It has transform handles, smart guides and a rotation handle, and the 3D thumbnail updates live. |
-| 0:31–0:35 | On the 3D result the **artwork is misregistered**: panels are offset and white strips are visible. It also carries a watermark. |
+| Time      | Observation                                                                                                                                                                                                                                                                                                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0:00      | Editor layout: a left rail (Edit, Models, Layout, AI Background, Video, More, AI Design); Upload, Download dieline (AI, PDF), Material (_White paperboard_) and Size (_120×60×160 mm_); and a top bar with 3D Design, Share, Save and Super export. The bottom bar has zoom, an **Open↔Close fold slider** and view presets. The right rail has Select, Pan, Comment, Undo and Redo. |
+| 0:05      | The user orbits the 3D model by mouse drag.                                                                                                                                                                                                                                                                                                                                          |
+| 0:10–0:15 | The Custom size panel has L/W/H, an **mm/in** toggle and dimension callouts on the 3D model. Applying regenerates the model, and the URL gets a project id (server-side persistence).                                                                                                                                                                                                |
+| 0:21      | The **Upload & Design** 2D editor shows the dimensioned dieline (100/60/160 mm), cut and fold lines, an uploads library, Elements, Text and Tools. A live mini 3D preview with its own fold slider sits beside it, plus **Outside/Inside** print tabs and package colour swatches.                                                                                                   |
+| 0:23      | Full-dieline artwork is placed as one image. It has transform handles, smart guides and a rotation handle, and the 3D thumbnail updates live.                                                                                                                                                                                                                                        |
+| 0:31–0:35 | On the 3D result the **artwork is misregistered**: panels are offset and white strips are visible. It also carries a watermark.                                                                                                                                                                                                                                                      |
 
 ---
 
 ## 2. Feature benchmark: Pacdora vs OpenPack3D
 
-| Area | Pacdora | OpenPack3D target |
-|---|---|---|
-| Library | 5,000+ mockups, 3,000+ dielines | Starts with ~10 parametric boxes and grows through an open **structure-definition format** that the community can contribute to |
-| Size | L/W/H, mm/in | L/W/H + structure-specific parameters (tuck depth, board thickness, flap style, gusset), mm/cm/in, manufacturable-range validation |
-| Artwork | Pixel paste on dieline | **Panel-anchored layers**, auto re-flow on resize, misregistration detector |
-| Upload | JPG/PNG/SVG (+ PDF/AI via dieline) | JPG, PNG, WebP, SVG, **PDF, AI, PSD, EPS, TIFF**; auto-register full-dieline artwork to panels |
-| Preflight | Not shown | DPI per panel, bleed, safe zone, small text, colour space |
-| Materials/finishes | Material + colour | White/kraft/black board, corrugated flute edge, gloss/matte, **foil, emboss/deboss, spot UV, window** |
-| Fold animation | Slider | Slider + correct fold order + exportable animation |
-| 3D viewer | Orbit, presets | Orbit, presets, HDRI lighting, shadows, multi-object scenes, transparent background |
-| Export: image | 2K–8K by paid tier | Up to 8K free, transparent PNG |
-| Export: video | MP4 by paid tier | MP4/WebM/GIF turntable and fold animations, free |
-| Export: 3D/AR | Not found | **GLB, USDZ, OBJ + WebAR QR** |
-| Export: print | AI/PDF/DXF (paid) | PDF, SVG, DXF dieline with artwork + spot cut/crease layers |
-| Share | Link, embed (paid) | 3D share link, 2D link, password/expiry, iframe embed, AR link, all free |
-| Collaboration | Comments, limited teams | Real-time multiplayer, pinned 3D comments, versions, approvals |
-| Watermark/licence | Watermark on free, commercial use only on Business | None. Output belongs to the user |
-| Self-host | No | Yes, `docker compose up` |
-| Custom 3D models | Not supported | Later milestone: upload GLB and define printable regions |
+| Area               | Pacdora                                            | OpenPack3D target                                                                                                                  |
+| ------------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Library            | 5,000+ mockups, 3,000+ dielines                    | Starts with ~10 parametric boxes and grows through an open **structure-definition format** that the community can contribute to    |
+| Size               | L/W/H, mm/in                                       | L/W/H + structure-specific parameters (tuck depth, board thickness, flap style, gusset), mm/cm/in, manufacturable-range validation |
+| Artwork            | Pixel paste on dieline                             | **Panel-anchored layers**, auto re-flow on resize, misregistration detector                                                        |
+| Upload             | JPG/PNG/SVG (+ PDF/AI via dieline)                 | JPG, PNG, WebP, SVG, **PDF, AI, PSD, EPS, TIFF**; auto-register full-dieline artwork to panels                                     |
+| Preflight          | Not shown                                          | DPI per panel, bleed, safe zone, small text, colour space                                                                          |
+| Materials/finishes | Material + colour                                  | White/kraft/black board, corrugated flute edge, gloss/matte, **foil, emboss/deboss, spot UV, window**                              |
+| Fold animation     | Slider                                             | Slider + correct fold order + exportable animation                                                                                 |
+| 3D viewer          | Orbit, presets                                     | Orbit, presets, HDRI lighting, shadows, multi-object scenes, transparent background                                                |
+| Export: image      | 2K–8K by paid tier                                 | Up to 8K free, transparent PNG                                                                                                     |
+| Export: video      | MP4 by paid tier                                   | MP4/WebM/GIF turntable and fold animations, free                                                                                   |
+| Export: 3D/AR      | Not found                                          | **GLB, USDZ, OBJ + WebAR QR**                                                                                                      |
+| Export: print      | AI/PDF/DXF (paid)                                  | PDF, SVG, DXF dieline with artwork + spot cut/crease layers                                                                        |
+| Share              | Link, embed (paid)                                 | 3D share link, 2D link, password/expiry, iframe embed, AR link, all free                                                           |
+| Collaboration      | Comments, limited teams                            | Real-time multiplayer, pinned 3D comments, versions, approvals                                                                     |
+| Watermark/licence  | Watermark on free, commercial use only on Business | None. Output belongs to the user                                                                                                   |
+| Self-host          | No                                                 | Yes, `docker compose up`                                                                                                           |
+| Custom 3D models   | Not supported                                      | Later milestone: upload GLB and define printable regions                                                                           |
 
 **Other tools in the space:** Boxshot (desktop renderer), Esko ArtiosCAD (enterprise CAD), Zakeke/Threekit (embedded configurators), Packify/Mockey (AI mockups, not dimensionally accurate), Smartmockups/Placeit (2D photo mockups), Vectary (generic web 3D). **There is no serious open-source equivalent**, which is our opening to attract users and contributors.
 
@@ -63,6 +64,7 @@ OpenPack3D is an open-source web app. A user picks a packaging structure (box, p
 ## 3. Requirements
 
 ### 3.1 Users
+
 - **Designer:** accuracy, finishes, print-ready dielines.
 - **Marketer / small brand:** quick, attractive images and videos.
 - **Print shop / developer:** self-host, embed the viewer, API.
@@ -95,39 +97,40 @@ OpenPack3D is an open-source web app. A user picks a packaging structure (box, p
 
 ### 3.3 Non-functional targets
 
-| Category | Target |
-|---|---|
-| Performance | Editor interactive < 2.5 s; 3D at 60 fps on desktop and ≥ 30 fps on mid-range phones; regeneration < 150 ms |
-| Accuracy | Dieline tolerance ±0.1 mm; artwork position in 3D matches 2D exactly (shared UV space) |
-| Security | OWASP ASVS L2 practices, sandboxed file parsers, signed asset URLs, rate limiting, CSRF/XSS protection |
-| Privacy | No telemetry by default; optional opt-in self-hosted analytics |
-| Accessibility | WCAG 2.2 AA for UI; keyboard shortcuts on the canvas |
-| Browsers | Latest 2 versions of Chrome/Edge/Safari/Firefox; WebGL2 required, WebGPU when available |
-| Self-host | A single `docker compose up` on a 2 vCPU / 4 GB box serves a small team |
-| i18n | English first, strings externalized from day one |
+| Category      | Target                                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| Performance   | Editor interactive < 2.5 s; 3D at 60 fps on desktop and ≥ 30 fps on mid-range phones; regeneration < 150 ms |
+| Accuracy      | Dieline tolerance ±0.1 mm; artwork position in 3D matches 2D exactly (shared UV space)                      |
+| Security      | OWASP ASVS L2 practices, sandboxed file parsers, signed asset URLs, rate limiting, CSRF/XSS protection      |
+| Privacy       | No telemetry by default; optional opt-in self-hosted analytics                                              |
+| Accessibility | WCAG 2.2 AA for UI; keyboard shortcuts on the canvas                                                        |
+| Browsers      | Latest 2 versions of Chrome/Edge/Safari/Firefox; WebGL2 required, WebGPU when available                     |
+| Self-host     | A single `docker compose up` on a 2 vCPU / 4 GB box serves a small team                                     |
+| i18n          | English first, strings externalized from day one                                                            |
 
 ---
 
 ## 4. Feasibility
 
-| Capability | Difficulty | Approach (all OSS) |
-|---|---|---|
-| Parametric box dielines | **High (core IP)** | Our own TypeScript geometry kernel: one structure definition → 2D dieline + 3D mesh + UVs + fold rig + panel map |
-| Artwork → 3D mapping | Medium | UV space = dieline mm space, so the 2D canvas *is* the texture. No manual UV work |
-| Pouches/bottles/cans/tubes | Medium-High | GLB models made in **Blender** (free) with named UV regions + morph targets for size; JSON sidecar describes printable regions |
-| PDF/AI | Medium | **pdf.js** (Apache-2.0) in the browser for preview; **MuPDF** (AGPL) on the server for high-res raster + vector extraction. Most AI files contain a PDF stream |
-| PSD / EPS / TIFF | Medium | **ag-psd** (MIT), **Ghostscript** (AGPL) for EPS, **sharp/libvips** (Apache/LGPL) |
-| Rendering quality | Medium | **three.js** PBR, HDRI (free Poly Haven assets, CC0), soft shadows, SSAO |
-| 4K/8K images | Medium | Client-side tiled offscreen render by default (free compute on the user's GPU); server render worker with headless Chromium for API and batch |
-| Video | Medium | Browser: **WebCodecs + Mediabunny** (MPL-2.0) to MP4/WebM; server: **FFmpeg** |
-| GLB/USDZ/AR | Low-Medium | three.js `GLTFExporter` / `USDZExporter`, **gltf-transform** (MIT) optimization, **model-viewer** (Apache-2.0) for AR |
-| Real-time collaboration | Medium | **Yjs** (MIT) + **Hocuspocus** (MIT) |
-| Print-ready PDF | Medium-High | **pdf-lib** (MIT) / MuPDF to compose vector artwork + spot "CutContour"/"Crease" layers |
-| Free hosting for a public demo | Low | The static web app can live on any free static host; the full stack needs a small VPS (the user's choice) |
+| Capability                     | Difficulty         | Approach (all OSS)                                                                                                                                             |
+| ------------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parametric box dielines        | **High (core IP)** | Our own TypeScript geometry kernel: one structure definition → 2D dieline + 3D mesh + UVs + fold rig + panel map                                               |
+| Artwork → 3D mapping           | Medium             | UV space = dieline mm space, so the 2D canvas _is_ the texture. No manual UV work                                                                              |
+| Pouches/bottles/cans/tubes     | Medium-High        | GLB models made in **Blender** (free) with named UV regions + morph targets for size; JSON sidecar describes printable regions                                 |
+| PDF/AI                         | Medium             | **pdf.js** (Apache-2.0) in the browser for preview; **MuPDF** (AGPL) on the server for high-res raster + vector extraction. Most AI files contain a PDF stream |
+| PSD / EPS / TIFF               | Medium             | **ag-psd** (MIT), **Ghostscript** (AGPL) for EPS, **sharp/libvips** (Apache/LGPL)                                                                              |
+| Rendering quality              | Medium             | **three.js** PBR, HDRI (free Poly Haven assets, CC0), soft shadows, SSAO                                                                                       |
+| 4K/8K images                   | Medium             | Client-side tiled offscreen render by default (free compute on the user's GPU); server render worker with headless Chromium for API and batch                  |
+| Video                          | Medium             | Browser: **WebCodecs + Mediabunny** (MPL-2.0) to MP4/WebM; server: **FFmpeg**                                                                                  |
+| GLB/USDZ/AR                    | Low-Medium         | three.js `GLTFExporter` / `USDZExporter`, **gltf-transform** (MIT) optimization, **model-viewer** (Apache-2.0) for AR                                          |
+| Real-time collaboration        | Medium             | **Yjs** (MIT) + **Hocuspocus** (MIT)                                                                                                                           |
+| Print-ready PDF                | Medium-High        | **pdf-lib** (MIT) / MuPDF to compose vector artwork + spot "CutContour"/"Crease" layers                                                                        |
+| Free hosting for a public demo | Low                | The static web app can live on any free static host; the full stack needs a small VPS (the user's choice)                                                      |
 
 **Verdict: fully feasible with only open-source components.** The biggest effort is the geometry kernel and growing the structure/model library. The technology stack itself is low risk.
 
 **Legal notes**
+
 - Implement industry-standard structures (ECMA/FEFCO styles) from first principles. Never copy Pacdora's geometry, models, UI or branding.
 - Use only fonts and assets under OFL, CC0 or MIT-compatible licences.
 
@@ -138,6 +141,7 @@ OpenPack3D is an open-source web app. A user picks a packaging structure (box, p
 **Do we need a licence?** Yes. Code published without a licence is legally "all rights reserved", so nobody may use, modify or self-host it, and it is not open source. A licence is what grants those rights.
 
 **Choice: AGPL-3.0-or-later** (recommended):
+
 - Anyone can use, modify and self-host it for free.
 - If someone runs a modified version as a public service, they must publish their changes. Nobody can take OpenPack3D, close it and run a competing paid SaaS.
 - As the copyright holder, **you can still add a paid hosted cloud later**. That is the proven open-core path used by Cal.com, Plane, Penpot and Grafana.
@@ -151,6 +155,7 @@ Alternatives: **MIT/Apache-2.0** maximize adoption but allow closed commercial f
 ## 6. Architecture
 
 ### 6.1 Principles
+
 1. **One geometry source of truth.** The `@openpack3d/geometry` package is pure TypeScript. It runs identically in the browser, the API and the workers, so preview, render and print never disagree.
 2. **Modular monolith API + separate workers.** Simple to develop and self-host; heavy jobs are isolated.
 3. **Async jobs** for anything slow (ingest, server render, export), with retries and idempotency.
@@ -234,12 +239,12 @@ export default defineStructure({
   },
   derived: (p) => ({ tuck: Math.min(p.W * 0.75, 25), dust: p.W * 0.9 }),
   panels: ({ L, W, H, tuck }) => [
-    panel("front",  rect(L, H)),
+    panel("front", rect(L, H)),
     panel("side_r", rect(W, H), hinge("front", "right")),
-    panel("back",   rect(L, H), hinge("side_r", "right")),
+    panel("back", rect(L, H), hinge("side_r", "right")),
     panel("side_l", rect(W, H), hinge("back", "right")),
-    panel("glue",   glueFlap(H, 15), hinge("side_l", "right")),
-    panel("top",    rect(L, W), hinge("back", "top"), { foldOrder: 3 }),
+    panel("glue", glueFlap(H, 15), hinge("side_l", "right")),
+    panel("top", rect(L, W), hinge("back", "top"), { foldOrder: 3 }),
     panel("top_tuck", tuckFlap(L, tuck), hinge("top", "top"), { foldOrder: 4 }),
     // dust flaps, bottom closures…
   ],
@@ -247,6 +252,7 @@ export default defineStructure({
 ```
 
 **Deterministic outputs:**
+
 1. `dieline`: cut, crease, perforation and bleed paths in mm, exported to SVG/PDF/DXF.
 2. `mesh`: per-panel geometry with thickness and correct normals.
 3. `uv`: UVs that are the dieline coordinates normalized, so 2D artwork lands exactly there in 3D.
@@ -256,6 +262,7 @@ export default defineStructure({
 **Non-box models:** a Blender-authored GLB with named UV regions + a JSON sidecar (`printableRegions`, `sizeParams → morph targets`, `labelTemplate`) plugs into the same editor and pipeline.
 
 ### 6.5 Design document
+
 - A Yjs document for live editing, periodically snapshotted to Postgres (JSONB) and versioned.
 - Layers store `panelId + anchor + relative transform`; absolute positions are computed. This is what makes resize re-flow possible.
 - Assets are content-addressed (SHA-256) and deduplicated.
@@ -263,9 +270,11 @@ export default defineStructure({
 - A `.op3d` project file (zip: document JSON + assets) is used for export and import, offline use and backups.
 
 ### 6.6 Data model (core tables)
+
 `users`, `sessions`, `accounts` (OAuth), `workspaces`, `memberships`, `invitations`, `projects`, `project_versions`, `documents` (Yjs state), `assets`, `structures`, `models3d`, `export_jobs`, `share_links`, `comments`, `approvals`, `api_keys`, `audit_log`, `instance_settings`.
 
 ### 6.7 Export pipeline
+
 - **Client path (default):** render in the browser (tiled for 8K), encode video with WebCodecs, export GLB/USDZ with three.js, and compose PDF/SVG/DXF with our exporters. The output downloads directly or uploads to storage for sharing.
 - **Server path (API, batch, low-power devices):** a job goes into BullMQ. The render worker loads the same `@openpack3d/scene` in headless Chromium, renders, and runs FFmpeg/gltf-transform. The result goes to storage and progress reaches the client over WebSocket.
 
@@ -273,33 +282,33 @@ export default defineStructure({
 
 ## 7. Technology stack (all free & open source)
 
-| Layer | Choice | Licence | Why |
-|---|---|---|---|
-| Language | TypeScript (strict) everywhere | Apache-2.0 | One kernel and one set of types across browser and server |
-| Package/monorepo | pnpm + Turborepo | MIT | Fast, cached builds across packages |
-| Web app | React 19 + Vite + TanStack Router + TanStack Query | MIT | The editor is a heavy client app and needs no SSR; Vite keeps dev fast |
-| UI | Tailwind CSS v4 + Radix UI / shadcn/ui + Lucide icons | MIT/ISC | Accessible, consistent, quick to build with |
-| 3D | three.js + React Three Fiber + drei | MIT | Most mature web-3D ecosystem; glTF/USDZ exporters |
-| 2D editor canvas | Fabric.js v6 behind our `editor-core` command layer | MIT | Strong object model and SVG import/export; the command layer keeps us library-independent |
-| State | Zustand + Immer; Yjs for documents | MIT | Simple and ready for collaboration |
-| Validation | Zod | MIT | Shared schemas for API, DB and forms |
-| API | Fastify + `@fastify/websocket`, `@fastify/multipart` | MIT | Fast, small, good plugin ecosystem |
-| Auth | Better Auth (email/password, magic link, OAuth, 2FA, organizations) | MIT | Fully self-hosted; no SaaS |
-| Database | PostgreSQL 17 + Drizzle ORM | PostgreSQL/Apache-2.0 | Reliable; JSONB for documents; typed migrations |
-| Cache/queues | Valkey + BullMQ | BSD/MIT | Redis-compatible and truly open source |
-| Realtime | Hocuspocus + Yjs | MIT | Production-grade CRDT collaboration |
-| Storage | Local filesystem driver (default) + S3-compatible driver (SeaweedFS/Garage/MinIO/any S3) | — | Works out of the box; scales when needed |
-| PDF/AI | pdf.js (browser), MuPDF (server) | Apache-2.0 / AGPL | Best-in-class parsing |
-| Other formats | sharp/libvips, ag-psd, Ghostscript | Apache/MIT/AGPL | PSD, TIFF, EPS support |
-| Video | WebCodecs + Mediabunny (browser), FFmpeg (server) | MPL-2.0 / LGPL | Free video export on both paths |
-| 3D optimization & AR | gltf-transform, meshoptimizer, model-viewer | MIT/Apache-2.0 | Small models; zero-install AR |
-| Print output | pdf-lib + our DXF/SVG writers | MIT | Vector dielines with spot layers |
-| Email | Nodemailer (any SMTP) + Mailpit for dev | MIT | No email SaaS required |
-| Testing | Vitest, fast-check, Playwright, Storybook | MIT | Unit, property, E2E and visual-regression tests |
-| Observability | Pino logs, OpenTelemetry, optional GlitchTip/Grafana self-hosted | MIT/AGPL | Debuggable without paid tools |
-| CI | GitHub Actions | free for public repos | Lint, test, build, E2E on every PR |
-| Deploy | Docker + docker-compose; Caddy for automatic HTTPS | Apache-2.0 | One-command self-host |
-| 3D asset authoring | Blender | GPL (tool only) | Free modeling for non-box packaging |
+| Layer                | Choice                                                                                   | Licence               | Why                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------- |
+| Language             | TypeScript (strict) everywhere                                                           | Apache-2.0            | One kernel and one set of types across browser and server                                 |
+| Package/monorepo     | pnpm + Turborepo                                                                         | MIT                   | Fast, cached builds across packages                                                       |
+| Web app              | React 19 + Vite + TanStack Router + TanStack Query                                       | MIT                   | The editor is a heavy client app and needs no SSR; Vite keeps dev fast                    |
+| UI                   | Tailwind CSS v4 + Radix UI / shadcn/ui + Lucide icons                                    | MIT/ISC               | Accessible, consistent, quick to build with                                               |
+| 3D                   | three.js + React Three Fiber + drei                                                      | MIT                   | Most mature web-3D ecosystem; glTF/USDZ exporters                                         |
+| 2D editor canvas     | Fabric.js v6 behind our `editor-core` command layer                                      | MIT                   | Strong object model and SVG import/export; the command layer keeps us library-independent |
+| State                | Zustand + Immer; Yjs for documents                                                       | MIT                   | Simple and ready for collaboration                                                        |
+| Validation           | Zod                                                                                      | MIT                   | Shared schemas for API, DB and forms                                                      |
+| API                  | Fastify + `@fastify/websocket`, `@fastify/multipart`                                     | MIT                   | Fast, small, good plugin ecosystem                                                        |
+| Auth                 | Better Auth (email/password, magic link, OAuth, 2FA, organizations)                      | MIT                   | Fully self-hosted; no SaaS                                                                |
+| Database             | PostgreSQL 17 + Drizzle ORM                                                              | PostgreSQL/Apache-2.0 | Reliable; JSONB for documents; typed migrations                                           |
+| Cache/queues         | Valkey + BullMQ                                                                          | BSD/MIT               | Redis-compatible and truly open source                                                    |
+| Realtime             | Hocuspocus + Yjs                                                                         | MIT                   | Production-grade CRDT collaboration                                                       |
+| Storage              | Local filesystem driver (default) + S3-compatible driver (SeaweedFS/Garage/MinIO/any S3) | —                     | Works out of the box; scales when needed                                                  |
+| PDF/AI               | pdf.js (browser), MuPDF (server)                                                         | Apache-2.0 / AGPL     | Best-in-class parsing                                                                     |
+| Other formats        | sharp/libvips, ag-psd, Ghostscript                                                       | Apache/MIT/AGPL       | PSD, TIFF, EPS support                                                                    |
+| Video                | WebCodecs + Mediabunny (browser), FFmpeg (server)                                        | MPL-2.0 / LGPL        | Free video export on both paths                                                           |
+| 3D optimization & AR | gltf-transform, meshoptimizer, model-viewer                                              | MIT/Apache-2.0        | Small models; zero-install AR                                                             |
+| Print output         | pdf-lib + our DXF/SVG writers                                                            | MIT                   | Vector dielines with spot layers                                                          |
+| Email                | Nodemailer (any SMTP) + Mailpit for dev                                                  | MIT                   | No email SaaS required                                                                    |
+| Testing              | Vitest, fast-check, Playwright, Storybook                                                | MIT                   | Unit, property, E2E and visual-regression tests                                           |
+| Observability        | Pino logs, OpenTelemetry, optional GlitchTip/Grafana self-hosted                         | MIT/AGPL              | Debuggable without paid tools                                                             |
+| CI                   | GitHub Actions                                                                           | free for public repos | Lint, test, build, E2E on every PR                                                        |
+| Deploy               | Docker + docker-compose; Caddy for automatic HTTPS                                       | Apache-2.0            | One-command self-host                                                                     |
+| 3D asset authoring   | Blender                                                                                  | GPL (tool only)       | Free modeling for non-box packaging                                                       |
 
 ---
 
@@ -308,6 +317,7 @@ export default defineStructure({
 No software has literally zero bugs. Our commitment is **zero known critical bugs at each release**, enforced by automation.
 
 **Every pull request must pass:**
+
 1. TypeScript strict, ESLint and Prettier.
 2. Unit tests with coverage of at least 90% on `geometry`, `document`, `editor-core` and `exporters`, and 75% overall.
 3. **Property-based geometry tests:** for random valid dimensions, panels never overlap in the dieline, the folded mesh closes within 0.01 mm, UVs stay inside [0,1], and the dieline area matches the analytic formula.
@@ -324,24 +334,24 @@ No software has literally zero bugs. Our commitment is **zero known critical bug
 
 ## 9. Build sequence (milestones, in order)
 
-| # | Milestone | Deliverables | Done when |
-|---|---|---|---|
-| **M0** | Foundations | Monorepo, TS/lint/test/CI, docker-compose (Postgres, Valkey, Mailpit), Fastify skeleton, Vite web shell, design system, AGPL licence, README/CONTRIBUTING | `pnpm dev` runs everything locally and CI is green |
-| **M1** | Geometry kernel v1 | Structure DSL; **reverse tuck end box**: dieline → mesh → UV → fold rig → panel map; property and golden tests; SVG/DXF/PDF dieline export | A box of any valid size folds watertight and the dieline exports correctly |
-| **M2** | 3D viewer | R3F viewer, orbit/presets, fold slider, materials (white/kraft/black board), lighting/HDRI, shadows, dimension callouts | The resize → 3D cycle works under 150 ms |
-| **M3** | 2D editor + artwork on 3D | Dieline canvas, layers (image/text/shape), panel snapping, undo/redo, live texture to 3D, outside/inside | Artwork placed in 2D appears pixel-exact on 3D |
-| **M4** | Accounts, projects, storage | Better Auth, workspaces, projects and versions, asset uploads, guest mode + local save, `.op3d` import/export | A user can sign up, save, reopen and version projects |
-| **M5** | File ingestion | PDF/AI/PSD/EPS/TIFF/SVG pipeline (worker), page picker, full-dieline auto-registration, preflight report | Real-world AI/PDF dieline artwork imports and registers correctly |
-| **M6** | Panel-aware re-flow | Anchored layers, resize policies, misregistration detector | The resize scenario from the Pacdora video produces correct output |
-| **M7** | Exports | PNG/JPG/WebP to 8K (transparent), MP4/WebM/GIF turntable and fold, GLB/USDZ/OBJ, print PDF with spot layers; server render worker | All formats export and are verified by tests |
-| **M8** | Share & embed | Share links (3D/2D, password, expiry), embed iframe/Web Component, AR QR, OG previews | A link opens on mobile with working AR |
-| **M9** | Structure library expansion | +9 boxes: straight tuck end, auto-bottom, mailer, tray + sleeve, two-piece rigid, display, gable, pillow, FEFCO 0201 shipper; structure-authoring docs | 10 production boxes |
-| **M10** | Non-box models | Blender pipeline + sidecar format; stand-up pouch, flat pouch, bottle, jar, can, tube, cup, paper bag | 8+ non-box models with label editing |
-| **M11** | Finishes | Foil, emboss/deboss, spot UV, lamination, window patch as finish layers | Finishes render realistically and export to print as separate layers |
-| **M12** | Collaboration | Hocuspocus realtime, presence, pinned comments, approvals, version compare | Two browsers co-edit without conflicts |
-| **M13** | Admin & self-host hardening | Instance admin, audit log, rate limits, backups, production compose + Caddy, self-hosting guide | A fresh VPS install takes under 10 minutes |
-| **M14** | Public launch | Docs site, demo instance, GitHub release v1.0, contribution guide for new structures | Public v1.0 |
-| Later | — | API + SDK + webhooks, BYO 3D models, batch CSV renders, optional local-AI plug-in, i18n, mobile editor | — |
+| #       | Milestone                   | Deliverables                                                                                                                                              | Done when                                                                  |
+| ------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **M0**  | Foundations                 | Monorepo, TS/lint/test/CI, docker-compose (Postgres, Valkey, Mailpit), Fastify skeleton, Vite web shell, design system, AGPL licence, README/CONTRIBUTING | `pnpm dev` runs everything locally and CI is green                         |
+| **M1**  | Geometry kernel v1          | Structure DSL; **reverse tuck end box**: dieline → mesh → UV → fold rig → panel map; property and golden tests; SVG/DXF/PDF dieline export                | A box of any valid size folds watertight and the dieline exports correctly |
+| **M2**  | 3D viewer                   | R3F viewer, orbit/presets, fold slider, materials (white/kraft/black board), lighting/HDRI, shadows, dimension callouts                                   | The resize → 3D cycle works under 150 ms                                   |
+| **M3**  | 2D editor + artwork on 3D   | Dieline canvas, layers (image/text/shape), panel snapping, undo/redo, live texture to 3D, outside/inside                                                  | Artwork placed in 2D appears pixel-exact on 3D                             |
+| **M4**  | Accounts, projects, storage | Better Auth, workspaces, projects and versions, asset uploads, guest mode + local save, `.op3d` import/export                                             | A user can sign up, save, reopen and version projects                      |
+| **M5**  | File ingestion              | PDF/AI/PSD/EPS/TIFF/SVG pipeline (worker), page picker, full-dieline auto-registration, preflight report                                                  | Real-world AI/PDF dieline artwork imports and registers correctly          |
+| **M6**  | Panel-aware re-flow         | Anchored layers, resize policies, misregistration detector                                                                                                | The resize scenario from the Pacdora video produces correct output         |
+| **M7**  | Exports                     | PNG/JPG/WebP to 8K (transparent), MP4/WebM/GIF turntable and fold, GLB/USDZ/OBJ, print PDF with spot layers; server render worker                         | All formats export and are verified by tests                               |
+| **M8**  | Share & embed               | Share links (3D/2D, password, expiry), embed iframe/Web Component, AR QR, OG previews                                                                     | A link opens on mobile with working AR                                     |
+| **M9**  | Structure library expansion | +9 boxes: straight tuck end, auto-bottom, mailer, tray + sleeve, two-piece rigid, display, gable, pillow, FEFCO 0201 shipper; structure-authoring docs    | 10 production boxes                                                        |
+| **M10** | Non-box models              | Blender pipeline + sidecar format; stand-up pouch, flat pouch, bottle, jar, can, tube, cup, paper bag                                                     | 8+ non-box models with label editing                                       |
+| **M11** | Finishes                    | Foil, emboss/deboss, spot UV, lamination, window patch as finish layers                                                                                   | Finishes render realistically and export to print as separate layers       |
+| **M12** | Collaboration               | Hocuspocus realtime, presence, pinned comments, approvals, version compare                                                                                | Two browsers co-edit without conflicts                                     |
+| **M13** | Admin & self-host hardening | Instance admin, audit log, rate limits, backups, production compose + Caddy, self-hosting guide                                                           | A fresh VPS install takes under 10 minutes                                 |
+| **M14** | Public launch               | Docs site, demo instance, GitHub release v1.0, contribution guide for new structures                                                                      | Public v1.0                                                                |
+| Later   | —                           | API + SDK + webhooks, BYO 3D models, batch CSV renders, optional local-AI plug-in, i18n, mobile editor                                                    | —                                                                          |
 
 ---
 
@@ -356,17 +366,18 @@ No software has literally zero bugs. Our commitment is **zero known critical bug
 
 ## 11. Risks
 
-| Risk | Mitigation |
-|---|---|
+| Risk                                                    | Mitigation                                                                                   |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Geometry edge cases (very thin/tall boxes, thick board) | Property-based tests, parameter range validation, board-thickness compensation in the kernel |
-| Broken or unusual AI/PDF files | Sandboxed workers, clear error messages, raster fallback, fixture library |
-| Browser GPU limits on mobile | Adaptive quality, compressed textures (KTX2), tiled rendering |
-| Library breadth vs Pacdora | An open structure format plus authoring docs, so the community can contribute |
-| Scope creep | Strict milestone order; each milestone ships working and tested |
+| Broken or unusual AI/PDF files                          | Sandboxed workers, clear error messages, raster fallback, fixture library                    |
+| Browser GPU limits on mobile                            | Adaptive quality, compressed textures (KTX2), tiled rendering                                |
+| Library breadth vs Pacdora                              | An open structure format plus authoring docs, so the community can contribute                |
+| Scope creep                                             | Strict milestone order; each milestone ships working and tested                              |
 
 ---
 
 ### Sources
+
 - Screen recording frames `t_001`–`t_030` (local analysis)
 - [Pacdora mockup detail (Model 100010)](https://www.pacdora.com/mockup-detail/tuck-end-boxes-double-tray-mockup-100010?id=72899386) · [Pacdora pricing](https://www.pacdora.com/pricing) · [Pacdora dielines](https://www.pacdora.com/dielines) · [Pacdora 3D creator](https://www.pacdora.com/3d-creator)
 - [Capterra: Pacdora alternatives](https://www.capterra.com/p/264674/Pacdora-3D-Packaging-Creator/alternatives/) · [Technicalwall guide](https://technicalwall.com/?p=38590) · [Product Hunt](https://www.producthunt.com/products/pacdora/alternatives)

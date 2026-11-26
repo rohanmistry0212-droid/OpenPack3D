@@ -151,11 +151,9 @@ export async function buildApp(deps: AppDeps) {
     if (err instanceof HttpError) return reply.status(err.status).send({ error: err.message });
     if (err instanceof ZodError) {
       const first = err.issues[0];
-      return reply
-        .status(400)
-        .send({
-          error: `Invalid ${first?.path.join(".") || "input"}: ${first?.message ?? "bad value"}`,
-        });
+      return reply.status(400).send({
+        error: `Invalid ${first?.path.join(".") || "input"}: ${first?.message ?? "bad value"}`,
+      });
     }
     const status = (err as { statusCode?: number }).statusCode;
     if (status && status < 500) return reply.status(status).send({ error: (err as Error).message });
@@ -435,17 +433,15 @@ export async function buildApp(deps: AppDeps) {
           passwordHash: password ? await hashPassword(password) : null,
           expiresAt: expiresInDays ? new Date(Date.now() + expiresInDays * 86_400_000) : null,
         });
-        await tx
-          .insert(shareFiles)
-          .values(
-            files.map((f) => ({
-              slug,
-              key: f.key,
-              storageKey: `${folder}/${f.key}`,
-              contentType: SHARE_FILES[f.key]!.type,
-              size: f.buf.length,
-            })),
-          );
+        await tx.insert(shareFiles).values(
+          files.map((f) => ({
+            slug,
+            key: f.key,
+            storageKey: `${folder}/${f.key}`,
+            contentType: SHARE_FILES[f.key]!.type,
+            size: f.buf.length,
+          })),
+        );
       });
       reply.status(201);
       return { slug };

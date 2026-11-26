@@ -9,6 +9,7 @@ import {
   panelMesh,
   pointInPolygon,
   polygonCentroid,
+  printableBounds,
   structures,
   toFlat,
   transformPoint,
@@ -261,5 +262,35 @@ describe("new box styles fold to the right places", () => {
     const mid = (s.max[2] + s.min[2]) / 2;
     expect(Math.min(...f.map((q) => q[2]))).toBeCloseTo(mid, 3);
     expect(Math.max(...k.map((q) => q[2]))).toBeCloseTo(mid, 3);
+  });
+});
+
+describe("snap-lock bottom box (industry layout, measured from a production dieline)", () => {
+  it("uses the glue | back+lid | left | front | right order and folds each panel to its face", () => {
+    const b = buildStructure("snap-lock-bottom", { L: 104.5, W: 60, H: 103.5 }) as FoldingBuild;
+    const x = (id: string) =>
+      Math.min(...b.panels.find((p) => p.id === id)!.polygon.map((q) => q.x));
+    expect(x("glue")).toBeLessThan(x("back"));
+    expect(x("back")).toBeLessThan(x("left"));
+    expect(x("left")).toBeLessThan(x("front"));
+    expect(x("front")).toBeLessThan(x("right"));
+    const s = foldState(b, 1);
+    const at = (id: string) =>
+      b.panels
+        .find((p) => p.id === id)!
+        .polygon.map((q) => transformPoint(s.matrices.get(id)!, toFlat(q)));
+    for (const q of at("front")) expect(q[2]).toBeCloseTo(s.max[2], 3);
+    for (const q of at("back")) expect(q[2]).toBeCloseTo(s.min[2], 3);
+    for (const q of at("left")) expect(q[0]).toBeCloseTo(s.min[0], 1);
+    for (const q of at("right")) expect(q[0]).toBeCloseTo(s.max[0], 1);
+    for (const q of at("top_lid")) expect(q[1]).toBeCloseTo(s.max[1], 3);
+    for (const q of at("bottom_back")) expect(q[1]).toBeCloseTo(s.min[1], 3);
+  });
+
+  it("matches the measured proportions of the reference artwork (printable area 329 × 227.7 mm)", () => {
+    const b = buildStructure("snap-lock-bottom", { L: 104.5, W: 60, H: 103.5 });
+    const r = printableBounds(b);
+    expect(r.width).toBeCloseTo(329, 1);
+    expect(r.height).toBeCloseTo(227.7, 1);
   });
 });

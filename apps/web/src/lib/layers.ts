@@ -11,7 +11,7 @@ import {
   type TextLayer,
   type VectorLayer,
 } from "@openpack3d/document";
-import { polygonBounds, type StructureBuild } from "@openpack3d/geometry";
+import { polygonBounds, printableBounds, type StructureBuild } from "@openpack3d/geometry";
 import type { ImportResult } from "../import/importFile";
 
 const base = {
@@ -53,6 +53,8 @@ export function dielineFrame(res: ImportResult, build: StructureBuild): Frame | 
     { x: 0, y: 0, width: build.artboard.width, height: build.artboard.height },
     { x: b.x - bleed, y: b.y - bleed, width: b.width + bleed * 2, height: b.height + bleed * 2 },
     { x: b.x, y: b.y, width: b.width, height: b.height },
+    // Artwork that leaves out the glue flap (very common): printable panels only.
+    printableBounds(build),
   ];
   if (res.widthMm && res.heightMm) {
     const tol = 1.5; // mm
@@ -63,7 +65,8 @@ export function dielineFrame(res: ImportResult, build: StructureBuild): Frame | 
   }
   // No physical size (plain images): match by aspect ratio against dieline+bleed, then bare dieline.
   if (build.kind === "folding" && !res.widthMm) {
-    const aspect = res.naturalWidth / res.naturalHeight;
+    const c = res.kind === "image" && res.content ? res.content : { w: 1, h: 1 };
+    const aspect = (res.naturalWidth * c.w) / (res.naturalHeight * c.h);
     const hit = frames
       .slice(1)
       .concat(frames[0]!)
@@ -118,8 +121,11 @@ export function layerFromImport(
         };
   const frame = placement === "panel" ? null : dielineFrame(res, build);
   if (frame) {
+    // Trimmed raster: crop the white margins so the content edges sit exactly on the frame.
+    const trim = res.kind === "image" && res.content && !res.widthMm ? res.content : null;
     const placed = {
       ...layer,
+      ...(trim && layer.type === "image" ? { crop: trim } : {}),
       x: frame.x + frame.width / 2,
       y: frame.y + frame.height / 2,
       width: frame.width,

@@ -139,6 +139,30 @@ export function insideView<T extends StructureBuild>(build: T): T {
   };
 }
 
+/**
+ * Bounds of the printable panels only (glue flaps and other hidden panels excluded).
+ * Designers often leave the glue flap out of their artwork; this lets such files register too.
+ */
+export function printableBounds(build: StructureBuild) {
+  let r: ReturnType<typeof polygonBounds> | null = null;
+  for (const p of build.panels) {
+    if (p.printable === false) continue;
+    const b = polygonBounds(p.polygon);
+    if (!r) r = b;
+    else {
+      const x = Math.min(r.x, b.x),
+        y = Math.min(r.y, b.y);
+      r = {
+        x,
+        y,
+        width: Math.max(r.x + r.width, b.x + b.width) - x,
+        height: Math.max(r.y + r.height, b.y + b.height) - y,
+      };
+    }
+  }
+  return r ?? build.dieline.bounds;
+}
+
 /** Panel lookup helpers used for artwork anchoring and preflight. */
 export function panelBounds(build: StructureBuild) {
   return build.panels.map((p) => ({

@@ -1,7 +1,7 @@
 import { rect, v2 } from "../math";
 import type { PanelDef, ParamSpec, StructureDef, Vec2 } from "../types";
-import { closureDims, dustFlaps, lidWithTuck, tubeBody } from "./boxes";
-import { glueFlap, sideFlapH, tuckFlap } from "./shapes";
+import { tubeBody } from "./boxes";
+import { glueFlap, tuckFlap } from "./shapes";
 
 const mm = (
   label: string,
@@ -219,84 +219,203 @@ export const mailerBox: StructureDef = {
   },
 };
 
+/**
+ * Tuck-top, 1-2-3 snap-lock bottom carton in the common industry layout
+ * (glue | back + lid | left | front | right). Proportions of the flaps follow a production
+ * dieline (JACY 12W spot light) measured from the artwork, scaled by W and L.
+ */
 export const snapLockBottom: StructureDef = {
   id: "snap-lock-bottom",
   name: "Snap-Lock Bottom Box",
   category: "box",
   reference: "ECMA A60.20 (1-2-3 bottom)",
   description:
-    "Tuck top with a 1-2-3 snap-lock bottom: side flaps fold in, then the front flap, then the back flap locks over.",
+    "Tuck top lid on the back panel and a 1-2-3 snap-lock bottom: side hooks fold in, the front tab flap follows and the notched back flap locks over.",
   params: {
-    L: { label: "Length", min: 30, max: 400, default: 90, step: 1, unit: "mm", group: "size" },
-    W: { label: "Width", min: 20, max: 300, default: 60, step: 1, unit: "mm", group: "size" },
-    H: { label: "Height", min: 30, max: 600, default: 180, step: 1, unit: "mm", group: "size" },
+    L: { label: "Length", min: 30, max: 400, default: 105, step: 0.5, unit: "mm", group: "size" },
+    W: { label: "Width", min: 20, max: 300, default: 60, step: 0.5, unit: "mm", group: "size" },
+    H: { label: "Height", min: 30, max: 600, default: 105, step: 0.5, unit: "mm", group: "size" },
     t: thickness(0.45),
   },
   build(p) {
-    const { L, W, H, tuck, dust } = closureDims(p);
-    const xs = tubeSlots(L, W);
-    const [front, right, back, left] = xs;
-    const lockFlap = (x0: number, w: number, d: number): Vec2[] => [
-      v2(x0, H),
-      v2(x0 + w, H),
-      v2(x0 + w, H + d * 0.82),
-      v2(x0 + w * 0.68, H + d),
-      v2(x0 + w * 0.32, H + d),
-      v2(x0, H + d * 0.82),
+    const { L, W, H } = p as { L: number; W: number; H: number };
+    // Panel x positions: back | left | front | right (glue flap on the back's free edge).
+    const xBack = 0;
+    const xLeft = L;
+    const xFront = L + W;
+    const xRight = 2 * L + W;
+    const tuck = Math.min(Math.max(W * 0.29, 8), 25, H * 0.4);
+    const dust = Math.min(W * 0.52, L * 0.45);
+    const glue = Math.min(15, Math.max(8, W * 0.25), L * 0.4);
+    const sideHook = Math.min(W * 0.66, L * 0.48);
+
+    /** Top dust flap: square on the outer edge, tapering towards the front panel. */
+    const dustFlapTop = (x0: number, taperRight: boolean): Vec2[] => {
+      const pts: [number, number][] = [
+        [0.026, 0],
+        [0.026, -1],
+        [0.79, -1],
+        [0.84, -0.85],
+        [0.926, -0.34],
+        [0.96, -0.28],
+        [1, 0],
+      ];
+      const shape = pts.map(([u, v]) => v2(x0 + (taperRight ? u : 1 - u) * W, v * dust));
+      return taperRight ? shape : shape.reverse();
+    };
+    /** Bottom hook flap on a side panel (hook towards the front panel). */
+    const sideHookFlap = (x0: number, hookRight: boolean): Vec2[] => {
+      const pts: [number, number][] = [
+        [0, 0],
+        [0.485, 0.38],
+        [0.5, sideHook / W],
+        [1, sideHook / W],
+        [1, 0],
+      ];
+      const m = (u: number) => (hookRight ? 1 - u : u);
+      const shape = pts.map(([u, v]) => v2(x0 + m(u) * W, H + Math.min(v * W, sideHook)));
+      return hookRight ? shape.reverse() : shape;
+    };
+    const frontTab: Vec2[] = [
+      v2(xFront, H),
+      v2(xFront + 0.22 * L, H + 0.49 * W),
+      v2(xFront + 0.22 * L, H + 0.78 * W),
+      v2(xFront + 0.78 * L, H + 0.78 * W),
+      v2(xFront + 0.78 * L, H + 0.49 * W),
+      v2(xFront + L, H),
     ];
-    const bottom: PanelDef[] = [
+    const backLock: Vec2[] = [
+      v2(xBack, H),
+      v2(xBack + L, H),
+      v2(xBack + L, H + 0.78 * W),
+      v2(xBack + 0.775 * L, H + 0.78 * W),
+      v2(xBack + 0.775 * L, H + 0.51 * W),
+      v2(xBack + 0.225 * L, H + 0.51 * W),
+      v2(xBack + 0.225 * L, H + 0.78 * W),
+      v2(xBack, H + 0.78 * W),
+    ];
+
+    const panels: PanelDef[] = [
+      { id: "front", name: "Front", role: "face", polygon: rect(xFront, 0, L, H), printable: true },
       {
-        id: "bottom_side_right",
-        name: "Bottom side flap (right)",
-        role: "flap",
-        polygon: sideFlapH(right.x0, H, right.w, Math.min(W * 0.5, L * 0.45), 1),
-        parent: "right",
-        hinge: { a: v2(right.x0, H), b: v2(right.x0 + right.w, H), angle: 90, order: 1 },
-        layer: 2,
-        printable: false,
+        id: "left",
+        name: "Left side",
+        role: "face",
+        polygon: rect(xLeft, 0, W, H),
+        parent: "front",
+        hinge: { a: v2(xFront, 0), b: v2(xFront, H), angle: 90, order: 0 },
+        printable: true,
       },
       {
-        id: "bottom_side_left",
-        name: "Bottom side flap (left)",
-        role: "flap",
-        polygon: sideFlapH(left.x0, H, left.w, Math.min(W * 0.5, L * 0.45), 1),
+        id: "back",
+        name: "Back",
+        role: "face",
+        polygon: rect(xBack, 0, L, H),
         parent: "left",
-        hinge: { a: v2(left.x0, H), b: v2(left.x0 + left.w, H), angle: 90, order: 1 },
-        layer: 2,
+        hinge: { a: v2(xLeft, 0), b: v2(xLeft, H), angle: 90, order: 0 },
+        printable: true,
+      },
+      {
+        id: "right",
+        name: "Right side",
+        role: "face",
+        polygon: rect(xRight, 0, W, H),
+        parent: "front",
+        hinge: { a: v2(xRight, 0), b: v2(xRight, H), angle: 90, order: 0 },
+        printable: true,
+      },
+      {
+        id: "glue",
+        name: "Glue flap",
+        role: "glue",
+        polygon: glueFlap(xBack, 0, H, glue, -1),
+        parent: "back",
+        hinge: { a: v2(xBack, 0), b: v2(xBack, H), angle: 90, order: 0 },
+        layer: 1,
         printable: false,
+      },
+      // Top: lid + tuck on the back, dust flaps on the sides.
+      {
+        id: "top_lid",
+        name: "Top lid",
+        role: "lid",
+        polygon: rect(xBack, -W, L, W),
+        parent: "back",
+        hinge: { a: v2(xBack, 0), b: v2(xBack + L, 0), angle: 90, order: 2 },
+        printable: true,
+      },
+      {
+        id: "top_tuck",
+        name: "Top tuck flap",
+        role: "tuck",
+        polygon: tuckFlap(xBack, -W, L, tuck, -1),
+        parent: "top_lid",
+        hinge: { a: v2(xBack, -W), b: v2(xBack + L, -W), angle: 90, order: 3 },
+        layer: 1,
+        printable: true,
+      },
+      {
+        id: "top_dust_left",
+        name: "Top dust flap (left)",
+        role: "dust",
+        polygon: dustFlapTop(xLeft, true),
+        parent: "left",
+        hinge: { a: v2(xLeft + 0.026 * W, 0), b: v2(xLeft + W, 0), angle: 90, order: 1 },
+        layer: 1,
+        printable: true,
+      },
+      {
+        id: "top_dust_right",
+        name: "Top dust flap (right)",
+        role: "dust",
+        polygon: dustFlapTop(xRight, false),
+        parent: "right",
+        hinge: { a: v2(xRight, 0), b: v2(xRight + 0.974 * W, 0), angle: 90, order: 1 },
+        layer: 1,
+        printable: true,
+      },
+      // Bottom: 1-2-3 snap lock.
+      {
+        id: "bottom_hook_left",
+        name: "Bottom hook (left)",
+        role: "flap",
+        polygon: sideHookFlap(xLeft, false),
+        parent: "left",
+        hinge: { a: v2(xLeft, H), b: v2(xLeft + W, H), angle: 90, order: 1 },
+        layer: 2,
+        printable: true,
+      },
+      {
+        id: "bottom_hook_right",
+        name: "Bottom hook (right)",
+        role: "flap",
+        polygon: sideHookFlap(xRight, true),
+        parent: "right",
+        hinge: { a: v2(xRight, H), b: v2(xRight + W, H), angle: 90, order: 1 },
+        layer: 2,
+        printable: true,
       },
       {
         id: "bottom_front",
-        name: "Bottom front flap",
+        name: "Bottom tab flap",
         role: "flap",
-        polygon: sideFlapH(front.x0, H, front.w, W * 0.6, 1),
+        polygon: frontTab,
         parent: "front",
-        hinge: { a: v2(front.x0, H), b: v2(front.x0 + front.w, H), angle: 90, order: 2 },
+        hinge: { a: v2(xFront, H), b: v2(xFront + L, H), angle: 90, order: 2 },
         layer: 1,
-        printable: false,
+        printable: true,
       },
       {
         id: "bottom_back",
         name: "Bottom lock flap",
         role: "flap",
-        polygon: lockFlap(back.x0, back.w, W),
+        polygon: backLock,
         parent: "back",
-        hinge: { a: v2(back.x0, H), b: v2(back.x0 + back.w, H), angle: 90, order: 3 },
+        hinge: { a: v2(xBack, H), b: v2(xBack + L, H), angle: 90, order: 3 },
         printable: true,
       },
     ];
-    return {
-      kind: "folding",
-      rootId: "front",
-      thickness: p.t!,
-      insidePrint: true,
-      panels: [
-        ...tubeBody(L, W, H),
-        ...dustFlaps(L, W, H, dust, "top"),
-        ...lidWithTuck("back", "top", L, W, H, tuck),
-        ...bottom,
-      ],
-    };
+    return { kind: "folding", rootId: "front", thickness: p.t!, insidePrint: true, panels };
   },
 };
 

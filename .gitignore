@@ -10,3 +10,4 @@ data
 .DS_Store
 playwright-report
 test-results
+apps/web/public/__qa

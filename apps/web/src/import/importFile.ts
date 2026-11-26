@@ -38,6 +38,8 @@ export type ImportResult =
       widthMm?: number;
       heightMm?: number;
       format: string;
+      /** Normalised bounds of the non-blank content (white/transparent margins trimmed). */
+      content?: { x: number; y: number; w: number; h: number };
     }
   | {
       kind: "svg";
@@ -153,8 +155,7 @@ async function importViaServer(file: File, format: string): Promise<ImportResult
   return importPdf(pdf, 1, format);
 }
 
-/** Converts any supported design file into an image or SVG layer source. */
-export async function importFile(file: File, opts: { page?: number } = {}): Promise<ImportResult> {
+async function importFileRaw(file: File, opts: { page?: number } = {}): Promise<ImportResult> {
   if (file.size > MAX_FILE_BYTES) throw new ImportError("Files must be 200 MB or smaller.");
   const e = ext(file.name);
   if (e === ".pdf") return importPdf(file, opts.page ?? 1, "PDF");
@@ -194,4 +195,52 @@ export async function importFile(file: File, opts: { page?: number } = {}): Prom
   throw new ImportError(
     `Unsupported file type “${e}”. Supported: ${ACCEPTED_EXTENSIONS.join(", ")}`,
   );
+}
+
+/**
+ * Finds the bounding box of visible content, ignoring transparent and near-white margins.
+ * Analysed at up to 2048 px for speed; precise to well under 0.5 mm on typical dielines.
+ */
+export async function contentBounds(
+  src: string,
+): Promise<{ x: number; y: number; w: number; h: number } | undefined> {
+  const img = await loadImage(src);
+  const scale = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * scale));
+  const h = Math.max(1, Math.round(img.naturalHeight * scale));
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(img, 0, 0, w, h);
+  const d = ctx.getImageData(0, 0, w, h).data;
+  const blank = (i: number) =>
+    d[i + 3]! < 16 || (d[i]! > 242 && d[i + 1]! > 242 && d[i + 2]! > 242);
+  let minX = w,
+    minY = h,
+    maxX = -1,
+    maxY = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (blank((y * w + x) * 4)) continue;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  if (maxX < 0) return undefined;
+  const box = { x: minX / w, y: minY / h, w: (maxX + 1 - minX) / w, h: (maxY + 1 - minY) / h };
+  // Only report a trim when there is a real margin.
+  return box.w > 0.995 && box.h > 0.995 ? undefined : box;
+}
+
+/** Converts any supported design file into an image or SVG layer source. */
+export async function importFile(file: File, opts: { page?: number } = {}): Promise<ImportResult> {
+  const res = await importFileRaw(file, opts);
+  if (res.kind === "image") {
+    const content = await contentBounds(res.src).catch(() => undefined);
+    if (content) return { ...res, content };
+  }
+  return res;
 }

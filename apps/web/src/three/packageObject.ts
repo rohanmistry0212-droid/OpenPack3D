@@ -9,6 +9,7 @@ import {
 } from "@openpack3d/geometry";
 import * as THREE from "three";
 import type { SurfaceMaps } from "../render/surfaceMaps";
+import { addStudioShading, creaseTexture, type StudioUniforms } from "./evenLight";
 
 export const MM = 0.001; // scene units are metres; geometry is millimetres
 
@@ -56,6 +57,7 @@ function applyMaps(
   const old = [mat.map, mat.roughnessMap, mat.metalnessMap, mat.bumpMap, mat.iridescenceMap];
   if (!maps) {
     mat.map = mat.roughnessMap = mat.metalnessMap = mat.bumpMap = mat.iridescenceMap = null;
+    mat.iridescence = 0;
   } else {
     mat.map = canvasTexture(maps.color, true, channel);
     if (maps.rm) {
@@ -138,6 +140,8 @@ export interface PackageObject {
   setFold(t: number): void;
   setMaps(outside: SurfaceMaps | null, inside: SurfaceMaps | null): void;
   setMaterial(material: Material): void;
+  /** Matches the print materials to the even studio light (see `evenLight.ts`). */
+  setEvenLight(on: boolean): void;
   /** Bounds of the closed pack in metres (for camera framing). */
   closedSize(): THREE.Vector3;
   dispose(): void;
@@ -156,6 +160,18 @@ export function createPackageObject(build: StructureBuild, material: Material): 
     side: THREE.FrontSide,
   });
   const insideMat = new THREE.MeshPhysicalMaterial({ name: "print-inside", side: THREE.FrontSide });
+  const studio: StudioUniforms = {
+    uStudio: { value: 0 },
+    uCreases: {
+      value: creaseTexture(
+        build.artboard,
+        build.kind === "folding" ? build.panels.map((p) => p.polygon) : [],
+      ),
+    },
+    uRound: { value: build.kind === "surface" ? 1 : 0 },
+  };
+  addStudioShading(outsideMat, studio);
+  addStudioShading(insideMat, studio);
   const edgeMat = new THREE.MeshStandardMaterial({
     name: "board-edge",
     side: THREE.DoubleSide,
@@ -260,6 +276,9 @@ export function createPackageObject(build: StructureBuild, material: Material): 
       outsideMat.clearcoat = insideMat.clearcoat = gloss ? 0.5 : 0;
       outsideMat.needsUpdate = insideMat.needsUpdate = true;
     },
+    setEvenLight(on) {
+      studio.uStudio.value = on ? 1 : 0;
+    },
     closedSize() {
       if (closed)
         return new THREE.Vector3(
@@ -270,6 +289,7 @@ export function createPackageObject(build: StructureBuild, material: Material): 
       return surfaceBox!.getSize(new THREE.Vector3());
     },
     dispose() {
+      studio.uCreases.value.dispose();
       for (const mesh of meshes.values()) mesh.geometry.dispose();
       for (const mat of [outsideMat, insideMat, edgeMat, ...roleMats.values()]) {
         const m = mat as THREE.MeshPhysicalMaterial;

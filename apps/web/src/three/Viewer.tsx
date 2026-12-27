@@ -1,12 +1,13 @@
 import type { Material, Scene } from "@openpack3d/document";
 import type { StructureBuild } from "@openpack3d/geometry";
-import { ContactShadows, Html, OrbitControls } from "@react-three/drei";
+import { Html, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { formatLength, type Units } from "../lib/units";
 import type { SurfaceMaps } from "../render/surfaceMaps";
+import { createEnvironment } from "./evenLight";
+import { createGroundShadow } from "./groundShadow";
 import { createPackageObject, setMaxAnisotropy, type PackageObject } from "./packageObject";
 
 /** Minimal surface of drei/three-stdlib OrbitControls that we use. */
@@ -35,14 +36,23 @@ export const viewerRef: { current: ViewerHandle | null } = { current: null };
 
 export const LIGHTING: Record<
   Scene["lighting"],
-  { env: number; key: number; keyColor: string; fill: number; hemi: [string, string, number] }
+  {
+    /** Same light on every side and true artwork colours; ignores directional lights. */
+    even?: boolean;
+    env: number;
+    key: number;
+    keyColor: string;
+    fill: number;
+    hemi: [string, string, number];
+  }
 > = {
   studio: {
-    env: 0.9,
-    key: 1.6,
+    even: true,
+    env: 0.97,
+    key: 0,
     keyColor: "#ffffff",
-    fill: 0.5,
-    hemi: ["#ffffff", "#d9dde5", 0.35],
+    fill: 0,
+    hemi: ["#fff", "#fff", 0],
   },
   soft: { env: 1.2, key: 0.8, keyColor: "#ffffff", fill: 0.6, hemi: ["#ffffff", "#eef0f4", 0.6] },
   warm: { env: 0.8, key: 1.5, keyColor: "#ffe2bd", fill: 0.35, hemi: ["#fff3e0", "#d8c9b5", 0.4] },
@@ -62,19 +72,18 @@ export const LIGHTING: Record<
   },
 };
 
-function Environment({ intensity }: { intensity: number }) {
+function Environment({ intensity, even }: { intensity: number; even: boolean }) {
   const { gl, scene, invalidate } = useThree();
   useEffect(() => {
-    const pmrem = new THREE.PMREMGenerator(gl);
-    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = env;
+    const env = createEnvironment(gl, even ? "even" : "room");
+    scene.environment = env.texture;
+    gl.toneMapping = even ? THREE.CustomToneMapping : THREE.NeutralToneMapping;
     invalidate();
     return () => {
       scene.environment = null;
       env.dispose();
-      pmrem.dispose();
     };
-  }, [gl, scene, invalidate]);
+  }, [gl, scene, even, invalidate]);
   useEffect(() => {
     scene.environmentIntensity = intensity;
     invalidate();
@@ -85,13 +94,8 @@ function Environment({ intensity }: { intensity: number }) {
 function Background({ color, transparent }: { color: string; transparent: boolean }) {
   const { gl, scene, invalidate } = useThree();
   useEffect(() => {
-    if (transparent) {
-      scene.background = null;
-      gl.setClearColor(0x000000, 0);
-    } else {
-      scene.background = new THREE.Color(color);
-      gl.setClearColor(color, 1);
-    }
+    gl.setClearColor(0x000000, 0);
+    scene.background = transparent ? null : new THREE.Color(color);
     invalidate();
   }, [gl, scene, color, transparent, invalidate]);
   return null;
@@ -144,6 +148,24 @@ function PackageView({
     fold.current = target.current;
     pkg.setFold(fold.current);
   }, [pkg]);
+
+  const even = !!LIGHTING[s.lighting].even;
+  useEffect(() => {
+    pkg.setEvenLight(even);
+    invalidate();
+  }, [pkg, even, invalidate]);
+
+  const shadow = useMemo(
+    () => (s.shadow ? createGroundShadow(pkg.root, pkg.closedSize()) : null),
+    [pkg, s.shadow],
+  );
+  /** Fold position the ground shadow was last rendered for (null = out of date). */
+  const shadowFold = useRef<number | null>(null);
+  useEffect(() => {
+    shadowFold.current = null;
+    invalidate();
+    return () => shadow?.dispose();
+  }, [shadow, invalidate]);
 
   /** Keeps the (un)folding pack in frame: same viewing direction, distance fitted to its bounds. */
   const refit = () => {
@@ -205,6 +227,10 @@ function PackageView({
       fold.current = target.current;
       pkg.setFold(fold.current);
       refit();
+    }
+    if (shadow && shadowFold.current !== fold.current) {
+      shadow.update(gl, scene);
+      shadowFold.current = fold.current;
     }
   });
 
@@ -271,6 +297,10 @@ function PackageView({
         target.current = t;
         fold.current = t;
         pkg.setFold(t);
+        if (shadow && shadowFold.current !== t) {
+          shadow.update(gl, scene);
+          shadowFold.current = t;
+        }
       },
     };
     return () => {
@@ -287,27 +317,20 @@ function PackageView({
 
   return (
     <>
-      <Environment intensity={L.env} />
-      <hemisphereLight args={[L.hemi[0], L.hemi[1], L.hemi[2]]} />
-      <directionalLight
-        position={[size.x * 4 + 0.3, size.y * 6 + 0.5, size.z * 4 + 0.4]}
-        intensity={L.key}
-        color={L.keyColor}
-      />
-      <directionalLight position={[-0.6, 0.3, -0.4]} intensity={L.fill} />
-      <primitive object={pkg.root} />
-      {s.shadow && (
-        <ContactShadows
-          position={[0, 0.0002, 0]}
-          scale={Math.max(size.x, size.z, size.y) * 3}
-          blur={2.4}
-          far={Math.max(size.y, 0.05) * 1.5}
-          opacity={0.45}
-          resolution={512}
-          frames={Math.abs(fold.current - target.current) > 0.001 ? Infinity : 1}
-          key={`${build.structureId}:${JSON.stringify(build.params)}:${s.fold}`}
-        />
+      <Environment intensity={L.env} even={even} />
+      {!even && (
+        <>
+          <hemisphereLight args={[L.hemi[0], L.hemi[1], L.hemi[2]]} />
+          <directionalLight
+            position={[size.x * 4 + 0.3, size.y * 6 + 0.5, size.z * 4 + 0.4]}
+            intensity={L.key}
+            color={L.keyColor}
+          />
+          <directionalLight position={[-0.6, 0.3, -0.4]} intensity={L.fill} />
+        </>
       )}
+      <primitive object={pkg.root} />
+      {shadow && <primitive object={shadow.object} />}
       {s.showDimensions && build.kind === "folding" && s.fold > 0.98 && (
         <>
           <Html position={[0, -0.004, size.z / 2 + 0.004]} center className="pointer-events-none">
